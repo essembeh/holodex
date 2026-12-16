@@ -347,7 +347,7 @@ $("slot-menu").addEventListener("click", (event) => {
     save(drop(binder, { kind: "tray", index: Number(pick.dataset.index) }, at).binder);
   } else if (source) {
     dialog.close();
-    startCapture("card", source, { page: at.page, slot: at.slot });
+    startCapture(source, { page: at.page, slot: at.slot });
   }
 });
 
@@ -402,18 +402,15 @@ document.addEventListener("keydown", (event) => {
 
 // --- Captures ---------------------------------------------------------------------------------
 
-async function capture(file, mode) {
+async function capture(file) {
   try {
-    const count = await scan(file, mode, { onCards: (blobs) => fileCards(blobs, mode) });
-    if (count === null) return toast(t("toast.noneFound"), { duration: 6000 });
+    const count = await scan(file, { onCards: (blobs) => fileCards(blobs, "photo") });
     if (!count) return;
-    const message = t("toast.filed", { count, page: lastFiled.page + 1 });
-    if (mode === "multi") return toast(message);
     // A tap in the toast is a user gesture: the camera opens
-    toast(message, {
+    toast(t("toast.filed", { count, page: lastFiled.page + 1 }), {
       action: t("toast.next"),
       duration: 8000,
-      onAction: () => startCapture(mode, hasCamera ? "camera" : "file"),
+      onAction: () => startCapture(hasCamera ? "camera" : "file"),
     });
   } catch (error) {
     console.error(error);
@@ -429,14 +426,10 @@ async function capture(file, mode) {
 
 // The camera first when there is one; without, the photo file only (spec 001 §5)
 let hasCamera = matchMedia("(pointer: coarse)").matches;
-if (!["card", "multi"].includes(prefs.mode)) prefs.mode = "card";
-
-let pending = "card"; // the mode of the capture whose file input is open
 
 // From the command bar target is null: the cards go from the page shown, not into a slot tapped earlier.
 // Synchronous in the click: opening the camera needs the user gesture
-function startCapture(mode, source, into = null) {
-  pending = mode;
+function startCapture(source, into = null) {
   target = into;
   $(`input-${source}`).click();
 }
@@ -449,24 +442,14 @@ function onFile(input, handler) {
   });
 }
 
-for (const source of ["camera", "file"]) onFile($(`input-${source}`), (file) => capture(file, pending));
+for (const source of ["camera", "file"]) onFile($(`input-${source}`), capture);
 
 function renderCaptureButtons() {
   document.body.classList.toggle("no-camera", !hasCamera);
-  for (const button of document.querySelectorAll(".mode-switch [data-mode]"))
-    button.setAttribute("aria-checked", String(button.dataset.mode === prefs.mode));
 }
 
-// One card or several, remembered
-$("shoot-camera").addEventListener("click", () => startCapture(prefs.mode, "camera"));
-$("shoot-file").addEventListener("click", () => startCapture(prefs.mode, "file"));
-document.querySelector(".mode-switch").addEventListener("click", (event) => {
-  const mode = event.target.closest("[data-mode]")?.dataset.mode;
-  if (!mode) return;
-  prefs.mode = mode;
-  savePrefs(prefs);
-  renderCaptureButtons();
-});
+$("shoot-camera").addEventListener("click", () => startCapture("camera"));
+$("shoot-file").addEventListener("click", () => startCapture("file"));
 
 // A computer may have a webcam: listed without asking for the permission (labels stay empty)
 if (!hasCamera)
@@ -643,7 +626,6 @@ async function startTour() {
   const step = (key, target) => ({ title: t(`tour.${key}.title`), text: t(`tour.${key}.text`), target });
   await tour([
     step("welcome"),
-    step("mode", () => document.querySelector(".mode-switch")),
     step(hasCamera ? "shoot" : "import", () => [$("shoot-camera"), $("shoot-file")]),
     step("binder", () => $("spread")),
     step("backup", () => $("menu-button")),

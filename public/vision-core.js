@@ -6,6 +6,7 @@ self.createVision = (cv) => {
   const MIN_AREA = 0.15;
   const MIN_AREA_FAR = 0.03; // second choice, for a card photographed from afar
   const MIN_AREA_ALL = 0.01; // shapes looked at: a binder page holds cards of ~5 % each
+  const EDGE_MARGIN = 0.01; // a corner closer to the edge of the photo: a card cut by the frame
 
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -162,10 +163,18 @@ self.createVision = (cv) => {
     });
   }
 
+  // A card cut by the edge of the photo is not a card to file: every corner inside, with a margin (spec 001 §7.2)
+  function whole(imageData) {
+    const margin = EDGE_MARGIN * Math.min(imageData.width, imageData.height);
+    const { width, height } = imageData;
+    return ({ corners }) =>
+      corners.every(({ x, y }) => x > margin && y > margin && x < width - margin && y < height - margin);
+  }
+
   function detect(imageData) {
     // The card under the centre of the photo, else the nearest to it (spec 001 §7.2)
     const middle = { x: imageData.width / 2, y: imageData.height / 2 };
-    const all = candidates(imageData, MIN_AREA_ALL);
+    const all = candidates(imageData, MIN_AREA_ALL).filter(whole(imageData));
     // The whole photo, the binder page or a frame can have a card's shape: not a card
     const shaped = withoutContainers(
       all.filter((quad) => score(quad) > 0),
@@ -206,7 +215,7 @@ self.createVision = (cv) => {
 
   // Every card of the photo, aligned or not, in reading order (spec 001 §7.5)
   function detectAll(imageData) {
-    const fits = candidates(imageData, MIN_AREA_ALL).filter(cardLike);
+    const fits = candidates(imageData, MIN_AREA_ALL).filter(whole(imageData)).filter(cardLike);
     const notContainer = withoutContainers(fits);
     // Duplicates (passes, inner border of a card): keep the largest
     const kept = [];
@@ -226,6 +235,17 @@ self.createVision = (cv) => {
       else rows.push([quad]);
     }
     return rows.flatMap((row) => row.sort((a, b) => centre(a).x - centre(b).x)).map((q) => q.corners);
+  }
+
+  // Every card wholly on the photo; none found by shape and ratio, the more tolerant single-card search
+  // (a close-up in perspective). frame: where to place the corners by hand when nothing is found
+  function detectCards(imageData) {
+    let cards = detectAll(imageData);
+    if (!cards.length) {
+      const one = detect(imageData);
+      if (one.found) cards = [one.corners];
+    }
+    return { cards, frame: defaultCorners(imageData.width, imageData.height) };
   }
 
   // Straightens the quadrilateral to a portrait rectangle of width × height (RGBA Mat)
@@ -289,5 +309,5 @@ self.createVision = (cv) => {
     return out;
   }
 
-  return { detect, detectAll, warp, enhance, orderCorners };
+  return { detectCards, warp, enhance, orderCorners };
 };

@@ -17,12 +17,11 @@ Made for Pokémon cards, works with any 63 × 88 mm trading card.
 
 - **Binder** of 9-pocket pages: two pages side by side on a computer, one on a phone. A new empty page
   always waits at the end.
-- **Capture a card** from the camera or a photo file: its edges are detected, the corners placed on the card
-  in the middle of the photo for you to check, then the perspective is straightened, colours and contrast
-  corrected, and the card lands in the next empty pocket from the page shown. Shoot it upright, out of its
-  sleeve, in soft light, without flash.
-- **Several cards** on one photo, aligned in a page or scattered on a table: each card is detected, pick
-  the ones to keep.
+- **Capture** from the camera or a photo file: every card wholly on the photo is found, one card, a binder
+  page or cards laid on a table; a card cut by the edge of the photo is left out. One card: its corners are
+  placed for you to check; several: pick the ones to keep. The perspective is straightened, colours and
+  contrast corrected, and the cards land in the next empty pockets from the page shown. Shoot upright, out of
+  the sleeve, in soft light, without flash.
 - **Tap an empty pocket** to capture straight into it, or to fill it with a card from the tray.
 - **Drag and drop** (long press on a touch screen) between two pockets to swap them, to the **tray** to
   move a card to another page, or to the bin (with undo).

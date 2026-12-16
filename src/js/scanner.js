@@ -124,11 +124,12 @@ function overlay(canvas) {
   return { box, layer, ratio, toImage };
 }
 
-// Drags an SVG element; move(point in image coordinates, event) on each move
-function draggable(node, toImage, move) {
+// Drags an SVG element; start() when grabbed, move(point in image coordinates, event) on each move
+function draggable(node, toImage, move, start = () => {}) {
   node.addEventListener("pointerdown", (event) => {
     event.preventDefault();
     node.setPointerCapture(event.pointerId);
+    start();
     const onMove = (e) => move(toImage(e), e);
     const onUp = () => {
       node.removeEventListener("pointermove", onMove);
@@ -143,45 +144,89 @@ function draggable(node, toImage, move) {
 
 // --- Screens -------------------------------------------------------------------------------
 
-// The 4 corners: on a touch screen the grip sits below its corner, so the finger does not hide it
+// The 4 corners: on a touch screen each grip sits out of the card, on the diagonal through its corner, so
+// the finger hides neither the corner nor the card edges (spec 001 §7.3)
 function adjustCorners(photo, corners, title) {
   return new Promise((resolve) => {
     const { box, layer, ratio, toImage } = overlay(photo);
     const coarse = matchMedia("(pointer: coarse)").matches;
+    // The photo dimmed around the card, the card outlined thick
+    const shade = svg("path", { class: "quad-shade", "fill-rule": "evenodd" });
     const polygon = svg("polygon", { class: "quad" });
-    layer.append(polygon);
+    layer.append(shade, polygon);
     const grips = corners.map(() => {
       const group = svg("g", { class: "grip" });
       group.append(svg("line"), svg("circle", { class: "grip-hit" }), svg("circle", { class: "grip-dot" }));
       layer.append(group);
       return group;
     });
-    const offset = () => (coarse ? 44 * ratio() : 0);
+    // Grip offset of a corner: outwards, along the line from the centre of the quad through the corner
+    const offset = (i) => {
+      if (!coarse) return { x: 0, y: 0 };
+      const cx = corners.reduce((sum, c) => sum + c.x, 0) / 4;
+      const cy = corners.reduce((sum, c) => sum + c.y, 0) / 4;
+      const dx = corners[i].x - cx;
+      const dy = corners[i].y - cy;
+      const length = Math.hypot(dx, dy) || 1;
+      return { x: (dx / length) * 36 * ratio(), y: (dy / length) * 36 * ratio() };
+    };
+    const initial = corners.map((c) => ({ ...c })); // as detected, for Reset
+    const reset = el(
+      "button",
+      {
+        disabled: "",
+        onclick: () => {
+          corners.splice(0, 4, ...initial.map((c) => ({ ...c })));
+          reset.disabled = true;
+          render();
+        },
+      },
+      t("scan.reset"),
+    );
+    const shown = corners.map(() => ({ x: 0, y: 0 })); // grip − corner as drawn
+    const grabbed = corners.map(() => null); // the offset while dragged: constant, no drift as the quad moves
     function render() {
       const r = ratio();
       polygon.setAttribute("points", corners.map(({ x, y }) => `${x},${y}`).join(" "));
-      polygon.style.strokeWidth = 2 * r;
+      polygon.style.strokeWidth = 4 * r;
+      const { width: w, height: h } = photo;
+      shade.setAttribute("d", `M0 0H${w}V${h}H0Z M${corners.map(({ x, y }) => `${x} ${y}`).join(" L")}Z`);
       grips.forEach((group, i) => {
         const { x, y } = corners[i];
-        const gy = y + offset();
+        const d = grabbed[i] ?? offset(i);
+        // Kept on screen: at most 20 px out of the photo (the margin around it)
+        const out = 20 * r;
+        const gx = Math.max(-out, Math.min(photo.width + out, x + d.x));
+        const gy = Math.max(-out, Math.min(photo.height + out, y + d.y));
+        shown[i] = { x: gx - x, y: gy - y };
         const [line, hit, dot] = group.children;
-        Object.entries({ x1: x, y1: y, x2: x, y2: gy }).forEach(([k, v]) => line.setAttribute(k, v));
+        Object.entries({ x1: x, y1: y, x2: gx, y2: gy }).forEach(([k, v]) => line.setAttribute(k, v));
         line.style.strokeWidth = 1.5 * r;
-        Object.entries({ cx: x, cy: gy, r: 24 * r }).forEach(([k, v]) => hit.setAttribute(k, v));
-        Object.entries({ cx: x, cy: gy, r: (coarse ? 10 : 7) * r }).forEach(([k, v]) => dot.setAttribute(k, v));
+        Object.entries({ cx: gx, cy: gy, r: 28 * r }).forEach(([k, v]) => hit.setAttribute(k, v));
+        Object.entries({ cx: gx, cy: gy, r: (coarse ? 14 : 8) * r }).forEach(([k, v]) => dot.setAttribute(k, v));
       });
     }
-    grips.forEach((group, i) =>
-      draggable(group, toImage, ({ x, y }) => {
-        corners[i] = {
-          x: Math.max(0, Math.min(photo.width, x)),
-          y: Math.max(0, Math.min(photo.height, y - offset())),
-        };
-        render();
-      }),
-    );
+    grips.forEach((group, i) => {
+      draggable(
+        group,
+        toImage,
+        ({ x, y }) => {
+          const d = grabbed[i];
+          corners[i] = {
+            x: Math.max(0, Math.min(photo.width, x - d.x)),
+            y: Math.max(0, Math.min(photo.height, y - d.y)),
+          };
+          reset.disabled = false;
+          render();
+        },
+        () => (grabbed[i] = shown[i]),
+      );
+      group.addEventListener("pointerup", () => (grabbed[i] = null));
+      group.addEventListener("pointercancel", () => (grabbed[i] = null));
+    });
     screen(title, t("scan.adjustHint"), box, [
       el("button", { class: "cancel", onclick: () => resolve(null) }, t("common.cancel")),
+      reset,
       el("button", { class: "confirm", onclick: () => resolve(corners) }, t("scan.validate")),
     ]);
     requestAnimationFrame(render);
@@ -233,11 +278,11 @@ function selectCards(cards) {
 let session = 0;
 
 /**
- * Captures from a photo (spec 001 §7.1). mode: "card" | "multi".
- * onCards(blobs) files the cards. Resolves with the number of cards filed, or null if nothing was found
- * (multi) or the user cancelled.
+ * Captures from a photo (spec 001 §7.1): every card wholly on it. One card or none: its corners to check
+ * (or to place); several: the cards to pick. onCards(blobs) files the cards. Resolves with the number of
+ * cards filed, 0 if the user cancelled.
  */
-export async function scan(file, mode, { onCards }) {
+export async function scan(file, { onCards }) {
   const current = ++session;
   root.replaceChildren();
   document.body.classList.add("scanning");
@@ -245,14 +290,12 @@ export async function scan(file, mode, { onCards }) {
     busy(t("scan.loading"));
     const photo = await decode(file);
     const image = photo.getContext("2d").getImageData(0, 0, photo.width, photo.height);
-    const detected = await call("load", { image }, [image.data.buffer]);
+    const { cards: found, frame } = await call("load", { image }, [image.data.buffer]);
     const size = { width: CARD_W, height: CARD_H };
 
-    if (mode === "multi") {
+    if (found.length > 1) {
       busy(t("scan.processing"));
-      const list = await call("detectAll");
-      if (!list.length) return null;
-      const cards = (await call("cards", { list, ...size })).map(imageCanvas);
+      const cards = (await call("cards", { list: found, ...size })).map(imageCanvas);
       busy(null);
       const picked = await selectCards(cards);
       if (!picked) return 0;
@@ -260,9 +303,8 @@ export async function scan(file, mode, { onCards }) {
       return picked.length;
     }
 
-    // One card: the corners placed on the card in the middle, checked before filing (spec 001 §7.3)
     busy(null);
-    const corners = await adjustCorners(photo, [...detected.corners], t("scan.cardTitle"));
+    const corners = await adjustCorners(photo, [...(found[0] ?? frame)], t("scan.cardTitle"));
     if (!corners) return 0;
     busy(t("scan.processing"));
     const card = imageCanvas(await call("card", { corners, ...size }));

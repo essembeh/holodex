@@ -45,9 +45,8 @@ async function photo(page, kind) {
         );
       }
     }
-    // The middle card is the smallest: the largest one must not win
-    if (kind === "three")
-      [330, 800, 1270].forEach((x, i) => card(x, 600, i === 1 ? 270 : 330, i === 1 ? 377 : 461, 0.05, i * 120));
+    // One whole card (green art) between two cut by the edges of the photo: only the whole one is found
+    if (kind === "cut") [-60, 800, 1660].forEach((x, i) => card(x, 600, 330, 461, 0.05, i * 120));
     if (kind === "scattered") {
       card(330, 380, 260, 363, 0.4, 0);
       card(800, 330, 260, 363, -0.15, 120);
@@ -126,9 +125,8 @@ const stored = (page) =>
       }),
   );
 
-// Picks the mode, then imports a photo from the command bar
-async function shoot(page, mode, file) {
-  await page.locator(`.mode-switch [data-mode="${mode}"]`).click();
+// Imports a photo from the command bar
+async function shoot(page, file) {
   const chooser = page.waitForEvent("filechooser");
   await page.locator("#shoot-file").click();
   await (await chooser).setFiles(file);
@@ -136,8 +134,8 @@ async function shoot(page, mode, file) {
 
 // One card: the corner screen, then filed
 async function fileOne(page, file) {
-  await shoot(page, "card", file);
-  await page.getByRole("button", { name: "File the card" }).click({ timeout: 60_000 });
+  await shoot(page, file);
+  await page.getByRole("button", { name: "Confirm" }).click({ timeout: 60_000 });
 }
 
 const corners = (page) =>
@@ -159,9 +157,9 @@ test("tutorial: shown once on the first visit, again from the menu", async ({ pa
   await page.goto("./");
   const card = page.locator(".tour-card");
   await expect(card).toContainText("Welcome to Holodex");
-  for (let i = 0; i < 4; i++) await card.locator(".tour-next").click();
+  for (let i = 0; i < 3; i++) await card.locator(".tour-next").click();
   await expect(card).toContainText("Back up as a PDF");
-  await expect(card.locator(".tour-count")).toHaveText("5 / 5");
+  await expect(card.locator(".tour-count")).toHaveText("4 / 4");
   await card.locator(".tour-next").click();
   await expect(page.locator(".tour")).toHaveCount(0);
   await page.reload();
@@ -179,18 +177,31 @@ test("captures fill the binder", async ({ page }) => {
   await expect(page.locator(".page")).toHaveCount(2);
 
   // One card: corners already on the card (not the default frame, 80 % of the height), then filed
-  await shoot(page, "card", await photo(page, "card"));
+  await shoot(page, await photo(page, "card"));
   await expect(page.locator(".quad")).toBeVisible({ timeout: 60_000 });
   for (const [, y] of await corners(page)) expect(Math.abs(y - 600)).toBeLessThan(400);
-  await page.getByRole("button", { name: "File the card" }).click();
+  // A corner moved, then Reset: back to the detected corners
+  const detected = await corners(page);
+  const reset = page.getByRole("button", { name: "Reset" });
+  await expect(reset).toBeDisabled();
+  const grip = await page.locator(".grip-hit").first().boundingBox();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + grip.width / 2 - 40, grip.y + grip.height / 2 - 30, { steps: 4 });
+  await page.mouse.up();
+  expect(await corners(page)).not.toEqual(detected);
+  await reset.click();
+  expect(await corners(page)).toEqual(detected);
+  await expect(reset).toBeDisabled();
+  await page.getByRole("button", { name: "Confirm" }).click();
   await expect(slot(page, 0).locator(".card")).toHaveCount(1);
   await expect(page.locator("#toast")).toContainText("Card filed on page 1");
 
-  // Several cards on the photo: the corners go on the one in the middle (green art), not the first found
-  await shoot(page, "card", await photo(page, "three"));
+  // Cards cut by the edges of the photo are left out: the corners go on the whole one (green art)
+  await shoot(page, await photo(page, "cut"));
   await expect(page.locator(".quad")).toBeVisible({ timeout: 60_000 });
   for (const [x] of await corners(page)) expect(Math.abs(x - 800)).toBeLessThan(200);
-  await page.getByRole("button", { name: "File the card" }).click();
+  await page.getByRole("button", { name: "Confirm" }).click();
   await expect(filled(page)).toHaveCount(2);
   const art = await slot(page, 1)
     .locator("img")
@@ -209,16 +220,16 @@ test("captures fill the binder", async ({ page }) => {
   await expect(slot(page, 2).locator(".card")).toHaveCount(1);
 
   // EXIF orientation applied: the 1600 × 1200 photo shows upright
-  await shoot(page, "card", rotatedByExif(await photo(page, "card")));
+  await shoot(page, rotatedByExif(await photo(page, "card")));
   await expect(page.locator(".scan-figure canvas")).toHaveJSProperty("width", 1200, { timeout: 60_000 });
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(filled(page)).toHaveCount(3);
 
-  // Several cards: an aligned page, then scattered cards
-  await shoot(page, "multi", await photo(page, "page"));
+  // Several cards: an aligned page, then scattered cards, to pick from
+  await shoot(page, await photo(page, "page"));
   await page.getByRole("button", { name: "File 9 cards" }).click({ timeout: 60_000 });
   await expect(filled(page)).toHaveCount(12);
-  await shoot(page, "multi", await photo(page, "scattered"));
+  await shoot(page, await photo(page, "scattered"));
   await page.locator(".cell").first().click({ timeout: 60_000 });
   await page.getByRole("button", { name: "File 3 cards" }).click();
   await expect(page.locator("#page-label")).toHaveText("Pages 1–2 / 4");
@@ -236,34 +247,27 @@ test("captures fill the binder", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page.locator("#goto")).toBeHidden();
   await expect(filled(page)).toHaveCount(15);
-
-  // Several cards, none found
-  await shoot(page, "multi", await photo(page, "blank"));
-  await expect(page.locator("#toast")).toContainText("No card found", { timeout: 60_000 });
   await expect.poll(() => stored(page)).toEqual({ tray: 0, cards: 15 });
 });
 
-test("command bar: camera in the middle, file only without a camera, mode remembered", async ({ page }) => {
+test("command bar: camera in the middle, file only without a camera", async ({ page }) => {
   let devices = [{ kind: "videoinput", deviceId: "", label: "" }];
   await page.exposeFunction("devices", () => devices);
   await page.addInitScript(() => (navigator.mediaDevices.enumerateDevices = () => window.devices()));
   await page.goto("./");
   await expect(page.locator("#shoot-camera")).toBeVisible();
-  await expect(page.locator(".mode-switch [data-mode=card]")).toHaveAttribute("aria-checked", "true");
   let chooser = page.waitForEvent("filechooser");
   await page.locator("#shoot-camera").click();
   expect(await (await chooser).element().getAttribute("id")).toBe("input-camera");
   chooser = page.waitForEvent("filechooser");
   await page.locator("#shoot-file").click();
   expect(await (await chooser).element().getAttribute("id")).toBe("input-file");
-  await page.locator(".mode-switch [data-mode=multi]").click();
 
-  // Without a camera: the import takes the middle, labelled; the mode is still the one picked
+  // Without a camera: the import takes the middle, labelled
   devices = [];
   await page.reload();
   await expect(page.locator("#shoot-camera")).toBeHidden();
   await expect(page.locator("#shoot-file")).toContainText("Import a photo");
-  await expect(page.locator(".mode-switch [data-mode=multi]")).toHaveAttribute("aria-checked", "true");
 });
 
 test("empty slots, gestures and PDF round trip", async ({ page }) => {
@@ -293,7 +297,7 @@ test("empty slots, gestures and PDF round trip", async ({ page }) => {
   const chooser = page.waitForEvent("filechooser");
   await page.locator('#slot-menu [data-source="file"]').click();
   await (await chooser).setFiles(await photo(page, "card"));
-  await page.getByRole("button", { name: "File the card" }).click({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Confirm" }).click({ timeout: 60_000 });
   await expect(slot(page, 7).locator(".card")).toHaveCount(1);
 
   // Swap two binder cards

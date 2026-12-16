@@ -29,13 +29,12 @@ function card(vision, corners, width, height) {
 }
 
 const ops = {
-  // The photo, already scaled down to 3000 px by the page; replies with the best single card
+  // The photo, already scaled down to 3000 px by the page; replies with the cards wholly on it
   load: async (vision, { image }) => {
     release();
     photo = cv.matFromImageData(image);
-    return vision.detect(image);
+    return vision.detectCards(image);
   },
-  detectAll: async (vision) => vision.detectAll(toImageData(photo)),
   card: async (vision, { corners, width, height }) => card(vision, corners, width, height),
   cards: async (vision, { list, width, height }) => list.map((corners) => card(vision, corners, width, height)),
   release: async () => release(),

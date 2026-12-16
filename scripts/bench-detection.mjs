@@ -36,10 +36,9 @@ function decode(file) {
 for (const file of process.argv.slice(2).filter((f) => /\.(jpe?g|png|heic|webp)$/i.test(f))) {
   const image = decode(file);
   const start = performance.now();
-  const cards = vision.detectAll(image);
-  const middle = vision.detect(image);
+  const { cards } = vision.detectCards(image);
   const ms = Math.round(performance.now() - start);
-  console.log(`${basename(file)}: ${cards.length} cards, middle card ${middle.found ? "found" : "missed"}, ${ms} ms`);
+  console.log(`${basename(file)}: ${cards.length} cards, ${ms} ms`);
 
   const mat = cv.matFromImageData(image);
   const quad = (corners, colour, width) =>
@@ -51,7 +50,6 @@ for (const file of process.argv.slice(2).filter((f) => /\.(jpe?g|png|heic|webp)$
     quad(corners, [0, 220, 0, 255], 12);
     cv.putText(mat, String(i + 1), new cv.Point(corners[0].x + 20, corners[0].y + 90), 0, 3, [255, 0, 0, 255], 8);
   });
-  if (middle.found) quad(middle.corners, [0, 120, 255, 255], 5);
   const result = `${out}/${basename(file, extname(file))}.jpg`;
   execFileSync(
     "ffmpeg",

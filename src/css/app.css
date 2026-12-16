@@ -350,55 +350,8 @@ dialog.goto {
   background: var(--surface);
   box-shadow: 0 -1px 0 var(--surface-2);
 }
-/* Two tabs, an icon over a short label; the active one in the accent colour */
-.mode-switch {
-  justify-self: start;
-  display: flex;
-  padding: 3px;
-  border-radius: 14px;
-  background: var(--surface-2);
-}
-.mode-switch button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  min-width: 62px;
-  padding: 6px 8px 5px;
-  border-radius: 11px;
-  background: transparent;
-  color: var(--text);
-  font-size: 0.72rem;
-  font-weight: 600;
-  line-height: 1.1;
-}
-.mode-switch button[aria-checked="true"] {
-  background: var(--accent);
-  color: #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-}
-.mode-switch svg {
-  width: 24px;
-  height: 24px;
-}
-/* On a phone the icon alone, the label stays in aria-label */
-/* On a phone: icons only */
-@media (max-width: 599px) {
-  .mode-switch button {
-    min-width: 0;
-    height: 46px;
-    padding: 0 12px;
-    justify-content: center;
-  }
-  .mode-switch button span {
-    display: none;
-  }
-  .mode-switch svg {
-    width: 28px;
-    height: 28px;
-  }
-}
 .shutter {
+  grid-column: 2;
   width: 70px;
   height: 70px;
   padding: 0;
@@ -416,6 +369,7 @@ dialog.goto {
   height: 32px;
 }
 .import {
+  grid-column: 3;
   justify-self: end;
   width: 52px;
   height: 52px;
@@ -745,11 +699,12 @@ dialog.drawer nav button.danger {
   color: var(--muted);
   font-size: 0.9rem;
 }
+/* A margin around the photo for the grips set out of the card (spec 001 §7.3) */
 .scan-view {
   display: grid;
   place-items: center;
   min-height: 0;
-  padding: 10px;
+  padding: 24px;
   overflow: hidden;
 }
 .scan-figure {
@@ -760,7 +715,7 @@ dialog.drawer nav button.danger {
 }
 .scan-figure canvas {
   display: block;
-  max-width: calc(100vw - 20px);
+  max-width: calc(100vw - 48px);
   max-height: calc(100dvh - 170px);
 }
 .scan-figure svg {
@@ -772,9 +727,14 @@ dialog.drawer nav button.danger {
 }
 .quad {
   /* No color-mix(): iOS 16 and older drop it and fill the polygon in black */
-  fill: var(--accent);
-  fill-opacity: 0.15;
+  fill: none;
   stroke: var(--accent);
+  stroke-linejoin: round;
+}
+.quad-shade {
+  fill: #000;
+  fill-opacity: 0.55;
+  pointer-events: none;
 }
 .grip line {
   stroke: var(--accent);
