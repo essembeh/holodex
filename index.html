@@ -82,6 +82,20 @@
       </button>
     </header>
 
+    <!-- The tray under the top bar, by its toggle; during a drag its drop zone covers it (spec 001 §5, §6.3) -->
+    <div class="tray-dock">
+      <section class="tray" aria-labelledby="tray-title">
+        <h2 id="tray-title"><span data-i18n="tray.title">Tray</span> <span id="tray-count"></span></h2>
+        <div id="tray-list" class="tray-list"></div>
+        <p id="tray-empty" class="tray-empty" data-i18n="tray.empty">Drop a card here to move it</p>
+      </section>
+      <div class="drop-dock top">
+        <div class="drop-zone to-tray" data-drop="tray">
+          <svg><use href="#i-tray" /></svg><span data-i18n="drop.tray">Tray</span>
+        </div>
+      </div>
+    </div>
+
     <main id="binder-area" class="binder-area">
       <button id="prev-page" class="icon nav prev" data-i18n-label="nav.prev" aria-label="Previous page">
         <svg><use href="#i-prev" /></svg>
@@ -93,12 +107,6 @@
     </main>
 
     <div class="dock">
-      <section class="tray" aria-labelledby="tray-title">
-        <h2 id="tray-title"><span data-i18n="tray.title">Tray</span> <span id="tray-count"></span></h2>
-        <div id="tray-list" class="tray-list"></div>
-        <p id="tray-empty" class="tray-empty" data-i18n="tray.empty">Drop a card here to move it</p>
-      </section>
-
       <!-- Mode on the left, camera in the middle, photo file on the right; without a camera, the file in the
            middle (spec 001 §5) -->
       <footer class="commands">
@@ -118,11 +126,8 @@
         </button>
       </footer>
 
-      <!-- Shown during a drag, over the tray and the commands (spec 001 §6.3) -->
-      <div class="drop-dock">
-        <div class="drop-zone to-tray" data-drop="tray">
-          <svg><use href="#i-tray" /></svg><span data-i18n="drop.tray">Tray</span>
-        </div>
+      <!-- Shown during a drag, over the commands (spec 001 §6.3) -->
+      <div class="drop-dock bottom">
         <div class="drop-zone to-trash" data-drop="trash">
           <svg><use href="#i-trash" /></svg><span data-i18n="drop.trash">Delete</span>
         </div>
