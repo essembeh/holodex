@@ -1,4 +1,4 @@
-// Scan screens (spec 001 §7): corner adjustment, card review, 3×3 grid and selection for a page.
+// Capture screens (spec 001 §7): corners of one card, selection of several cards.
 import { t } from "./i18n.js";
 import { busy } from "./ui.js";
 
@@ -182,87 +182,10 @@ function adjustCorners(photo, corners, title) {
     );
     screen(title, t("scan.adjustHint"), box, [
       el("button", { class: "cancel", onclick: () => resolve(null) }, t("common.cancel")),
-      el("button", { class: "primary", onclick: () => resolve(corners) }, t("scan.crop")),
+      el("button", { class: "confirm", onclick: () => resolve(corners) }, t("scan.validate")),
     ]);
     requestAnimationFrame(render);
     onResize = render;
-  });
-}
-
-// Brightness, contrast and quarter turns on the straightened card (spec 001 §7.4)
-function reviewCard(imageData) {
-  return new Promise((resolve) => {
-    const source = imageCanvas(imageData);
-    const view = document.createElement("canvas");
-    const state = { brightness: 0, contrast: 0, turns: 0 };
-    function render() {
-      const turned = state.turns % 2 === 1;
-      view.width = turned ? source.height : source.width;
-      view.height = turned ? source.width : source.height;
-      const ctx = view.getContext("2d");
-      ctx.save();
-      ctx.translate(view.width / 2, view.height / 2);
-      ctx.rotate((state.turns * Math.PI) / 2);
-      ctx.drawImage(source, -source.width / 2, -source.height / 2);
-      ctx.restore();
-      if (!state.brightness && !state.contrast) return;
-      const pixels = ctx.getImageData(0, 0, view.width, view.height);
-      const data = pixels.data;
-      const gain = 1 + state.contrast / 100;
-      const shift = state.brightness * 1.28;
-      for (let i = 0; i < data.length; i += 4) {
-        data[i] = (data[i] - 128) * gain + 128 + shift;
-        data[i + 1] = (data[i + 1] - 128) * gain + 128 + shift;
-        data[i + 2] = (data[i + 2] - 128) * gain + 128 + shift;
-      }
-      ctx.putImageData(pixels, 0, 0);
-    }
-    const slider = (key) =>
-      el(
-        "label",
-        { class: "slider" },
-        el("span", {}, t(`scan.${key}`)),
-        el("input", {
-          type: "range",
-          min: -50,
-          max: 50,
-          value: 0,
-          oninput: (event) => {
-            state[key] = Number(event.target.value);
-            render();
-          },
-        }),
-      );
-    render();
-    screen(
-      t("scan.reviewTitle"),
-      t("scan.reviewHint"),
-      el(
-        "div",
-        { class: "review" },
-        el("div", { class: "review-card" }, view),
-        el(
-          "div",
-          { class: "review-tools" },
-          slider("brightness"),
-          slider("contrast"),
-          el(
-            "button",
-            {
-              onclick: () => {
-                state.turns = (state.turns + 1) % 4;
-                render();
-              },
-            },
-            t("scan.rotate"),
-          ),
-        ),
-      ),
-      [
-        el("button", { onclick: () => resolve("back") }, t("scan.recrop")),
-        el("button", { class: "confirm", onclick: () => resolve(view) }, t("scan.validate")),
-      ],
-    );
   });
 }
 
@@ -310,7 +233,7 @@ function selectCards(cards) {
 let session = 0;
 
 /**
- * Captures from a photo (spec 001 §7.1). mode: "quick" | "advanced" | "multi".
+ * Captures from a photo (spec 001 §7.1). mode: "card" | "multi".
  * onCards(blobs) files the cards. Resolves with the number of cards filed, or null if nothing was found
  * (multi) or the user cancelled.
  */
@@ -337,27 +260,14 @@ export async function scan(file, mode, { onCards }) {
       return picked.length;
     }
 
-    // Quick: no screen at all, unless nothing was detected (then as advanced)
-    if (mode === "quick" && detected.found) {
-      busy(t("scan.processing"));
-      const card = imageCanvas(await call("card", { corners: detected.corners, ...size }));
-      await onCards([await toJpeg(card)]);
-      return 1;
-    }
-
+    // One card: the corners placed on the card in the middle, checked before filing (spec 001 §7.3)
     busy(null);
-    let corners = detected.corners;
-    for (;;) {
-      corners = await adjustCorners(photo, [...corners], t("scan.cardTitle"));
-      if (!corners) return 0;
-      busy(t("scan.processing"));
-      const card = await call("card", { corners, ...size });
-      busy(null);
-      const result = await reviewCard(card);
-      if (result === "back") continue;
-      await onCards([await toJpeg(result)]);
-      return 1;
-    }
+    const corners = await adjustCorners(photo, [...detected.corners], t("scan.cardTitle"));
+    if (!corners) return 0;
+    busy(t("scan.processing"));
+    const card = imageCanvas(await call("card", { corners, ...size }));
+    await onCards([await toJpeg(card)]);
+    return 1;
   } finally {
     // A newer scan may have started while this one was saving its cards
     if (current === session) {

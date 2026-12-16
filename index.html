@@ -28,10 +28,15 @@
           d="M4 4h4.5v6H4zM9.75 4h4.5v6h-4.5zM15.5 4H20v6h-4.5zM4 14h4.5v6H4zM9.75 14h4.5v6h-4.5zM15.5 14H20v6h-4.5z"
         />
       </symbol>
-      <symbol id="i-sliders" viewBox="0 0 24 24">
-        <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
-        <circle cx="15" cy="7" r="2" />
-        <circle cx="9" cy="17" r="2" />
+      <symbol id="i-card" viewBox="0 0 24 24"><rect x="6.5" y="3" width="11" height="18" rx="1.5" /></symbol>
+      <symbol id="i-cards" viewBox="0 0 24 24">
+        <rect x="9" y="6" width="11" height="15" rx="1.5" />
+        <path d="M9 18H5.5A1.5 1.5 0 0 1 4 16.5v-12A1.5 1.5 0 0 1 5.5 3h8A1.5 1.5 0 0 1 15 4.5V6" />
+      </symbol>
+      <symbol id="i-image" viewBox="0 0 24 24">
+        <path d="M4 5h16v14H4z" />
+        <path d="M4 16l5-5 4 4 3-3 4 4" />
+        <circle cx="15.5" cy="9" r="1.5" />
       </symbol>
       <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6" /></symbol>
       <symbol id="i-tray" viewBox="0 0 24 24"><path d="M4 13l2.5-8h11l2.5 8v6H4zM4 13h5l1 2h4l1-2h5" /></symbol>
@@ -55,11 +60,22 @@
     </svg>
 
     <header class="topbar">
-      <button id="menu-button" class="icon" data-i18n-label="menu.open" aria-label="Menu">
-        <svg><use href="#i-menu" /></svg>
+      <div class="topbar-start">
+        <button id="menu-button" class="icon" data-i18n-label="menu.open" aria-label="Menu">
+          <svg><use href="#i-menu" /></svg>
+        </button>
+        <h1>Holodex</h1>
+      </div>
+      <button id="page-label" class="page-label" aria-haspopup="dialog"></button>
+      <button
+        id="tray-toggle"
+        class="tray-toggle"
+        aria-pressed="true"
+        data-i18n-label="tray.toggle"
+        aria-label="Show the tray"
+      >
+        <svg><use href="#i-tray" /></svg><span id="tray-badge" class="tray-badge"></span>
       </button>
-      <h1>Holodex</h1>
-      <span id="page-label" class="page-label"></span>
     </header>
 
     <main id="binder-area" class="binder-area">
@@ -79,55 +95,23 @@
         <p id="tray-empty" class="tray-empty" data-i18n="tray.empty">Drop a card here to move it</p>
       </section>
 
+      <!-- Mode on the left, camera in the middle, photo file on the right; without a camera, the file in the
+           middle (spec 001 §5) -->
       <footer class="commands">
-        <button
-          id="tray-toggle"
-          class="tray-toggle icon"
-          aria-pressed="true"
-          data-i18n-label="tray.toggle"
-          aria-label="Show the tray"
-        >
-          <svg><use href="#i-tray" /></svg><span id="tray-badge" class="tray-badge"></span>
+        <div class="mode-switch" role="radiogroup" data-i18n-label="cmd.mode" aria-label="Capture">
+          <button role="radio" data-mode="card" data-i18n-label="mode.card" aria-label="1 card">
+            <svg><use href="#i-card" /></svg><span data-i18n="mode.card">1 card</span>
+          </button>
+          <button role="radio" data-mode="multi" data-i18n-label="mode.multi" aria-label="Several">
+            <svg><use href="#i-cards" /></svg><span data-i18n="mode.multi">Several</span>
+          </button>
+        </div>
+        <button id="shoot-camera" class="shutter" data-i18n-label="source.camera" aria-label="Take a photo">
+          <svg><use href="#i-camera" /></svg>
         </button>
-        <!-- Desktop: the three captures side by side (spec 001 §5) -->
-        <div class="capture-row">
-          <button data-capture="quick" class="primary">
-            <svg><use href="#i-camera" /></svg><span data-i18n="cmd.quick">Quick capture</span>
-          </button>
-          <button data-capture="advanced">
-            <svg><use href="#i-sliders" /></svg><span data-i18n="cmd.advancedLong">Advanced capture</span>
-          </button>
-          <button data-capture="multi">
-            <svg><use href="#i-page" /></svg><span data-i18n="cmd.multi">Several cards</span>
-          </button>
-        </div>
-        <!-- Mobile: one split button, the main part runs the remembered mode, the arrow picks another -->
-        <div class="capture-split">
-          <button id="capture-main" class="primary">
-            <svg><use id="capture-icon" href="#i-camera" /></svg><span id="capture-label"></span>
-          </button>
-          <button
-            id="capture-more"
-            class="primary"
-            aria-haspopup="menu"
-            aria-expanded="false"
-            data-i18n-label="cmd.more"
-            aria-label="Other captures"
-          >
-            <svg><use href="#i-up" /></svg>
-          </button>
-          <div id="capture-menu" class="capture-menu" role="menu" hidden>
-            <button role="menuitemradio" data-mode="quick">
-              <svg><use href="#i-camera" /></svg><span data-i18n="cmd.quick">Quick capture</span>
-            </button>
-            <button role="menuitemradio" data-mode="advanced">
-              <svg><use href="#i-sliders" /></svg><span data-i18n="cmd.advancedLong">Advanced capture</span>
-            </button>
-            <button role="menuitemradio" data-mode="multi">
-              <svg><use href="#i-page" /></svg><span data-i18n="cmd.multi">Several cards</span>
-            </button>
-          </div>
-        </div>
+        <button id="shoot-file" class="import" data-i18n-label="source.file" aria-label="Import a photo">
+          <svg><use href="#i-image" /></svg><span data-i18n="source.file">Import a photo</span>
+        </button>
       </footer>
 
       <!-- Shown during a drag, over the tray and the commands (spec 001 §6.3) -->
@@ -141,10 +125,9 @@
       </div>
     </div>
 
-    <!-- Quick opens the camera directly; without capture, the phone offers the camera or the photo library -->
-    <input id="input-quick" type="file" accept="image/*" capture="environment" hidden />
-    <input id="input-advanced" type="file" accept="image/*" hidden />
-    <input id="input-multi" type="file" accept="image/*" hidden />
+    <!-- Camera: opens the camera directly; file: the photo library or the files -->
+    <input id="input-camera" type="file" accept="image/*" capture="environment" hidden />
+    <input id="input-file" type="file" accept="image/*" hidden />
     <input id="input-pdf" type="file" accept="application/pdf,.pdf" hidden />
 
     <dialog id="menu" class="drawer">
@@ -216,20 +199,34 @@
       </div>
     </dialog>
 
+    <!-- Non-modal: the binder follows the slider live under it (spec 001 §4.3) -->
+    <dialog id="goto" class="goto" data-i18n-label="page.goto" aria-label="Go to page">
+      <div class="goto-row">
+        <button id="goto-prev" class="icon" data-i18n-label="nav.prev" aria-label="Previous page">
+          <svg><use href="#i-prev" /></svg>
+        </button>
+        <input id="goto-range" type="range" min="1" data-i18n-label="page.goto" aria-label="Go to page" />
+        <button id="goto-next" class="icon" data-i18n-label="nav.next" aria-label="Next page">
+          <svg><use href="#i-next" /></svg>
+        </button>
+      </div>
+      <div class="goto-ends"><span>1</span><span id="goto-total"></span></div>
+    </dialog>
+
     <dialog id="slot-menu" class="modal">
       <h2 id="slot-menu-title"></h2>
       <div class="slot-captures">
-        <button data-capture="quick" class="primary">
-          <svg><use href="#i-camera" /></svg><span data-i18n="cmd.quick">Quick capture</span>
+        <button data-source="camera">
+          <svg><use href="#i-camera" /></svg><span data-i18n="source.camera">Camera</span>
         </button>
-        <button data-capture="advanced">
-          <svg><use href="#i-sliders" /></svg><span data-i18n="cmd.advanced">Advanced</span>
+        <button data-source="file">
+          <svg><use href="#i-image" /></svg><span data-i18n="source.file">Photo file</span>
         </button>
       </div>
       <h3 id="slot-tray-title" data-i18n="slot.fromTray">Or take a card from the tray</h3>
       <div id="slot-tray" class="slot-tray"></div>
       <div class="actions">
-        <button data-close data-i18n="common.cancel">Cancel</button>
+        <button data-close class="cancel" data-i18n="common.cancel">Cancel</button>
       </div>
     </dialog>
 

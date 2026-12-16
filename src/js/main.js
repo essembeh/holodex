@@ -114,6 +114,9 @@ function render() {
     n === 1 ? t("page.one", { n: first + 1, total }) : t("page.two", { n: first + 1, m: first + 2, total });
   $("prev-page").disabled = first === 0;
   $("next-page").disabled = first + n >= total;
+  $("page-label").disabled = total <= n;
+  $("page-label").title = t("page.goto");
+  renderGoto(n, total);
   renderTray();
   layout();
 }
@@ -204,6 +207,30 @@ async function turn(delta) {
 $("prev-page").addEventListener("click", () => turn(-1));
 $("next-page").addEventListener("click", () => turn(1));
 
+// Go to page N: a slider under the page number, the binder follows it live (spec 001 §4.3)
+function renderGoto(n, total) {
+  const range = $("goto-range");
+  Object.assign(range, { max: total, step: n, value: first + 1 });
+  $("goto-total").textContent = total;
+  $("goto-prev").disabled = first === 0;
+  $("goto-next").disabled = first + n >= total;
+}
+
+$("page-label").addEventListener("click", () => ($("goto").open ? $("goto").close() : $("goto").show()));
+$("goto-range").addEventListener("input", (event) => {
+  first = Number(event.target.value) - 1;
+  render();
+});
+$("goto-prev").addEventListener("click", () => turn(-1));
+$("goto-next").addEventListener("click", () => turn(1));
+// Non-modal dialog: close it by hand on a tap outside or Escape
+document.addEventListener("pointerdown", (event) => {
+  if ($("goto").open && !event.target.closest("#goto, #page-label")) $("goto").close();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && $("goto").open) $("goto").close();
+});
+
 // --- Gestures ---------------------------------------------------------------------------------
 
 function locate(cardNode) {
@@ -288,6 +315,11 @@ $("spread").addEventListener("click", (event) => {
   $("slot-menu-title").textContent = t("slot.title", { page: page + 1, slot: slot + 1 });
   dialog.dataset.page = page;
   dialog.dataset.slot = slot;
+  // The remembered mode stands out, as on the main capture button
+  for (const button of dialog.querySelectorAll("[data-source]")) {
+    button.hidden = button.dataset.source === "camera" && !hasCamera;
+    button.classList.toggle("primary", button.dataset.source === (hasCamera ? "camera" : "file"));
+  }
   $("slot-tray-title").hidden = !binder.tray.length;
   $("slot-tray").replaceChildren(
     ...binder.tray.map((id, index) => {
@@ -308,15 +340,13 @@ $("slot-menu").addEventListener("click", (event) => {
   const dialog = $("slot-menu");
   const at = { kind: "slot", page: Number(dialog.dataset.page), slot: Number(dialog.dataset.slot) };
   const pick = event.target.closest(".slot-tray-card");
-  const mode = event.target.closest("[data-capture]")?.dataset.capture;
+  const source = event.target.closest("[data-source]")?.dataset.source;
   if (pick) {
     dialog.close();
     save(drop(binder, { kind: "tray", index: Number(pick.dataset.index) }, at).binder);
-  } else if (mode) {
+  } else if (source) {
     dialog.close();
-    // Synchronous in the click: opening the camera needs the user gesture
-    target = { page: at.page, slot: at.slot };
-    $(`input-${mode}`).click();
+    startCapture("card", source, { page: at.page, slot: at.slot });
   }
 });
 
@@ -378,7 +408,12 @@ async function capture(file, mode) {
     if (!count) return;
     const message = t("toast.filed", { count, page: lastFiled.page + 1 });
     if (mode === "multi") return toast(message);
-    toast(message, { action: t("toast.next"), duration: 8000, onAction: () => startCapture(mode) });
+    // A tap in the toast is a user gesture: the camera opens
+    toast(message, {
+      action: t("toast.next"),
+      duration: 8000,
+      onAction: () => startCapture(mode, hasCamera ? "camera" : "file"),
+    });
   } catch (error) {
     console.error(error);
     // The detail helps on a phone, where there is no console to read
@@ -391,10 +426,18 @@ async function capture(file, mode) {
   }
 }
 
-// From the command bar: the cards go from the page shown, not into a slot tapped earlier
-function startCapture(mode) {
-  target = null;
-  $(`input-${mode}`).click();
+// The camera first when there is one; without, the photo file only (spec 001 §5)
+let hasCamera = matchMedia("(pointer: coarse)").matches;
+if (!["card", "multi"].includes(prefs.mode)) prefs.mode = "card";
+
+let pending = "card"; // the mode of the capture whose file input is open
+
+// From the command bar target is null: the cards go from the page shown, not into a slot tapped earlier.
+// Synchronous in the click: opening the camera needs the user gesture
+function startCapture(mode, source, into = null) {
+  pending = mode;
+  target = into;
+  $(`input-${source}`).click();
 }
 
 function onFile(input, handler) {
@@ -405,29 +448,34 @@ function onFile(input, handler) {
   });
 }
 
-for (const mode of ["quick", "advanced", "multi"]) onFile($(`input-${mode}`), (file) => capture(file, mode));
+for (const source of ["camera", "file"]) onFile($(`input-${source}`), (file) => capture(file, pending));
 
-// Split capture button: the remembered mode, or another picked from the menu, which becomes the default
-const CAPTURE = {
-  quick: { icon: "#i-camera", label: "cmd.quick" },
-  advanced: { icon: "#i-sliders", label: "cmd.advancedLong" },
-  multi: { icon: "#i-page", label: "cmd.multi" },
-};
-if (!CAPTURE[prefs.capture]) prefs.capture = "quick";
-
-function renderCaptureButton() {
-  $("capture-icon").setAttribute("href", CAPTURE[prefs.capture].icon);
-  $("capture-label").textContent = t(CAPTURE[prefs.capture].label);
-  for (const item of $("capture-menu").children)
-    item.setAttribute("aria-checked", String(item.dataset.mode === prefs.capture));
+function renderCaptureButtons() {
+  document.body.classList.toggle("no-camera", !hasCamera);
+  for (const button of document.querySelectorAll(".mode-switch [data-mode]"))
+    button.setAttribute("aria-checked", String(button.dataset.mode === prefs.mode));
 }
 
-function toggleCaptureMenu(open) {
-  $("capture-menu").hidden = !open;
-  $("capture-more").setAttribute("aria-expanded", String(open));
-}
+// One card or several, remembered
+$("shoot-camera").addEventListener("click", () => startCapture(prefs.mode, "camera"));
+$("shoot-file").addEventListener("click", () => startCapture(prefs.mode, "file"));
+document.querySelector(".mode-switch").addEventListener("click", (event) => {
+  const mode = event.target.closest("[data-mode]")?.dataset.mode;
+  if (!mode) return;
+  prefs.mode = mode;
+  savePrefs(prefs);
+  renderCaptureButtons();
+});
 
-$("capture-main").addEventListener("click", () => startCapture(prefs.capture));
+// A computer may have a webcam: listed without asking for the permission (labels stay empty)
+if (!hasCamera)
+  navigator.mediaDevices
+    ?.enumerateDevices?.()
+    .then((devices) => {
+      hasCamera = devices.some((device) => device.kind === "videoinput");
+      renderCaptureButtons();
+    })
+    .catch(() => {});
 
 // Tray shown or hidden, remembered; the drop zones stay during a drag (spec 001 §6.3)
 function renderTrayToggle() {
@@ -441,23 +489,6 @@ $("tray-toggle").addEventListener("click", () => {
   renderTrayToggle();
 });
 renderTrayToggle();
-document
-  .querySelectorAll(".capture-row [data-capture]")
-  .forEach((button) => button.addEventListener("click", () => startCapture(button.dataset.capture)));
-$("capture-more").addEventListener("click", () => toggleCaptureMenu($("capture-menu").hidden));
-$("capture-menu").addEventListener("click", (event) => {
-  const mode = event.target.closest("[data-mode]")?.dataset.mode;
-  if (!mode) return;
-  toggleCaptureMenu(false);
-  prefs.capture = mode;
-  savePrefs(prefs);
-  renderCaptureButton();
-  startCapture(mode);
-});
-document.addEventListener("click", (event) => {
-  if (!event.target.closest(".capture-split")) toggleCaptureMenu(false);
-});
-document.addEventListener("keydown", (event) => event.key === "Escape" && toggleCaptureMenu(false));
 
 // --- PDF --------------------------------------------------------------------------------------
 
@@ -593,7 +624,7 @@ $("pref-lang").addEventListener("change", (event) => {
   savePrefs(prefs);
   setLanguage(prefs.lang);
   applyI18n();
-  renderCaptureButton();
+  renderCaptureButtons();
   render();
 });
 $("pref-theme").addEventListener("change", (event) => {
@@ -610,7 +641,7 @@ window.addEventListener("resize", layout);
 applyTheme(prefs.theme);
 setLanguage(prefs.lang);
 applyI18n();
-renderCaptureButton();
+renderCaptureButtons();
 render();
 load().catch((error) => {
   console.error(error);

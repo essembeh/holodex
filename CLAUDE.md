@@ -36,7 +36,7 @@ npm + Vite, plain JavaScript (ES modules, no TypeScript, no framework), same too
   - `storage.js`: IndexedDB `holodex` (stores `cards` and `binder`), one transaction per change; images
     stored as ArrayBuffer, handed out as Blob (spec 001 §3.2).
   - `dnd.js`: Pointer Events gestures: tap, long press (touch) or move (mouse) to drag, drop targets `data-drop`.
-  - `scanner.js`: captures quick / advanced / multi (spec 001 §7): corner, review and selection screens, and
+  - `scanner.js`: captures of one card / several cards (spec 001 §7): corner and selection screens, and
     the vision worker client. `binder.js` `fill()` files the new cards in the next empty slots.
   - `pdf.js`: export (A4, real size, attachments `holodex.json` + `cards/<id>.jpg`) and import (attachments only).
   - `i18n.js` (`en`/`fr`, plurals), `prefs.js` (localStorage `holodex:v1:prefs`, theme), `ui.js` (toast, busy, dialogs).

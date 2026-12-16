@@ -59,4 +59,4 @@ export function choose(title, message, buttons) {
   );
 }
 
-export const cancelButton = () => ({ label: t("common.cancel"), value: "" });
+export const cancelButton = () => ({ label: t("common.cancel"), value: "", kind: "cancel" });

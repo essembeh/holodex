@@ -1,6 +1,6 @@
 // Preferences in localStorage (spec 001 §3.2), theme applied on <html data-theme> (spec 001 §11).
 const KEY = "holodex:v1:prefs";
-const DEFAULTS = { lang: "auto", theme: "auto", capture: "quick", tray: true };
+const DEFAULTS = { lang: "auto", theme: "auto", mode: "card", tray: true };
 const darkQuery = matchMedia("(prefers-color-scheme: dark)");
 
 export function loadPrefs() {
