@@ -7,3 +7,6 @@ playwright-report/
 
 # direnv
 .direnv/
+
+# Real card photos for the detection bench: copyrighted, never committed
+captures/

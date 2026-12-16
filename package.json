@@ -13,9 +13,10 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "prettier --check src e2e .github public/sw.js public/vision.worker.js public/vision-core.js index.html vite.config.js playwright.config.js",
-    "format": "prettier --write src e2e .github public/sw.js public/vision.worker.js public/vision-core.js index.html vite.config.js playwright.config.js",
+    "lint": "prettier --check src e2e .github public/sw.js public/vision.worker.js public/vision-core.js index.html vite.config.js playwright.config.js scripts",
+    "format": "prettier --write src e2e .github public/sw.js public/vision.worker.js public/vision-core.js index.html vite.config.js playwright.config.js scripts",
     "test": "playwright test",
+    "bench": "node scripts/bench-detection.mjs captures/*",
     "release": "npm version --tag-version-prefix= --message '🔖 New release: %s'"
   },
   "prettier": {

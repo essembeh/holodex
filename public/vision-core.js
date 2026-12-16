@@ -4,7 +4,8 @@ self.createVision = (cv) => {
   const CARD_RATIO = 63 / 88;
   const DETECT_SIZE = 1000;
   const MIN_AREA = 0.15;
-  const MIN_AREA_FAR = 0.03; // second pass, for a card photographed from afar
+  const MIN_AREA_FAR = 0.03; // second choice, for a card photographed from afar
+  const MIN_AREA_ALL = 0.01; // shapes looked at: a binder page holds cards of ~5 % each
 
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -55,7 +56,25 @@ self.createVision = (cv) => {
     return quads;
   }
 
+  // A card seen in perspective: corners close to right angles and opposite sides close to parallel
+  // (a quad merged with a reflection or a shadow is not, spec 001 §7.2)
+  const COS_65 = Math.cos((65 * Math.PI) / 180);
+  const COS_10 = Math.cos((10 * Math.PI) / 180);
+  function squarish(corners) {
+    const side = (i) => ({ x: corners[(i + 1) % 4].x - corners[i].x, y: corners[(i + 1) % 4].y - corners[i].y });
+    const cos = (u, v) => (u.x * v.x + u.y * v.y) / (Math.hypot(u.x, u.y) * Math.hypot(v.x, v.y));
+    const square = [0, 1, 2, 3].every((i) => Math.abs(cos(side(i), side((i + 1) % 4))) < COS_65);
+    return square && Math.abs(cos(side(0), side(2))) > COS_10 && Math.abs(cos(side(1), side(3))) > COS_10;
+  }
+
+  // Loose enough for a photo taken at an angle; an art box inside a card is removed as a duplicate
+  function cardLike({ corners }) {
+    const { w, h } = quadSize(corners);
+    return squarish(corners) && Math.abs(Math.min(w, h) / Math.max(w, h) - CARD_RATIO) < 0.1;
+  }
+
   function score({ corners, area }) {
+    if (!squarish(corners)) return 0;
     const { w, h } = quadSize(corners);
     const ratio = Math.min(w, h) / Math.max(w, h);
     return area * Math.max(0, 1 - Math.abs(ratio - CARD_RATIO) / 0.25);
@@ -84,7 +103,6 @@ self.createVision = (cv) => {
     src.delete();
     const gray = new cv.Mat();
     cv.cvtColor(small, gray, cv.COLOR_RGBA2GRAY);
-    small.delete();
     cv.GaussianBlur(gray, gray, new cv.Size(5, 5), 0);
     const minArea = minAreaShare * gray.cols * gray.rows;
     const kernel = cv.Mat.ones(3, 3, cv.CV_8U);
@@ -98,6 +116,23 @@ self.createVision = (cv) => {
       cv.dilate(binary, binary, kernel);
       quads.push(...findQuads(binary, minArea));
     }
+    // Saturation: a coloured card border on a white wall or under glass, reflections fade out
+    const rgb = new cv.Mat();
+    cv.cvtColor(small, rgb, cv.COLOR_RGBA2RGB);
+    small.delete();
+    const hsv = new cv.Mat();
+    cv.cvtColor(rgb, hsv, cv.COLOR_RGB2HSV);
+    rgb.delete();
+    const channels = new cv.MatVector();
+    cv.split(hsv, channels);
+    hsv.delete();
+    const saturation = channels.get(1);
+    channels.delete();
+    cv.GaussianBlur(saturation, saturation, new cv.Size(5, 5), 0);
+    cv.Canny(saturation, binary, 30, 90);
+    cv.dilate(binary, binary, kernel);
+    quads.push(...findQuads(binary, minArea));
+    saturation.delete();
     // Background of the same tone as the card border: Canny misses it, a local threshold may not
     cv.adaptiveThreshold(gray, binary, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, 31, 5);
     cv.morphologyEx(binary, binary, cv.MORPH_CLOSE, kernel);
@@ -113,17 +148,38 @@ self.createVision = (cv) => {
   }
 
   // Largest quadrilateral with a card-like ratio (spec 001 §7.2)
+  // A page, a sheet or the photo itself holding cards is not a card. Count distinct inner shapes only: the
+  // art box of a card, found by several passes, is one shape
+  function withoutContainers(quads, all = quads) {
+    const inner = all.filter(cardLike);
+    return quads.filter((quad) => {
+      const b = box(quad);
+      const distinct = [];
+      for (const o of inner)
+        if (o.area < quad.area * 0.6 && inside(centre(o), b) && distinct.every((d) => overlap(d, o) < 0.5))
+          distinct.push(o);
+      return distinct.length < 2;
+    });
+  }
+
   function detect(imageData) {
     // The card under the centre of the photo, else the nearest to it (spec 001 §7.2)
     const middle = { x: imageData.width / 2, y: imageData.height / 2 };
-    const pick = (quads) => {
-      const cards = quads.filter((quad) => score(quad) > 0);
+    const all = candidates(imageData, MIN_AREA_ALL);
+    // The whole photo, the binder page or a frame can have a card's shape: not a card
+    const shaped = withoutContainers(
+      all.filter((quad) => score(quad) > 0),
+      all,
+    );
+    const share = (quad) => quad.area / (imageData.width * imageData.height);
+    const pick = (minShare) => {
+      const cards = shaped.filter((quad) => share(quad) >= minShare);
       const under = cards.filter((quad) => inside(middle, box(quad)));
       if (under.length) return under.reduce((a, b) => (score(b) > score(a) ? b : a));
       const away = (quad) => dist(centre(quad), middle);
       return cards.reduce((a, b) => (a && away(a) <= away(b) ? a : b), null);
     };
-    const best = pick(candidates(imageData, MIN_AREA)) ?? pick(candidates(imageData, MIN_AREA_FAR));
+    const best = pick(MIN_AREA) ?? pick(MIN_AREA_FAR);
     if (!best) return { found: false, corners: defaultCorners(imageData.width, imageData.height) };
     return { found: true, corners: best.corners };
   }
@@ -150,22 +206,8 @@ self.createVision = (cv) => {
 
   // Every card of the photo, aligned or not, in reading order (spec 001 §7.5)
   function detectAll(imageData) {
-    const ratioOk = ({ corners }) => {
-      const { w, h } = quadSize(corners);
-      // Tight: the art box of a card (ratio ~0.62) must not pass for a card
-      return Math.abs(Math.min(w, h) / Math.max(w, h) - CARD_RATIO) < 0.06;
-    };
-    const fits = candidates(imageData, 0.01).filter(ratioOk);
-    // A page or a sheet holding cards is not a card. Count distinct inner shapes only: the art box of a
-    // card, found by several passes, is one shape
-    const notContainer = fits.filter((quad) => {
-      const b = box(quad);
-      const distinct = [];
-      for (const o of fits)
-        if (o.area < quad.area * 0.6 && inside(centre(o), b) && distinct.every((d) => overlap(d, o) < 0.5))
-          distinct.push(o);
-      return distinct.length < 2;
-    });
+    const fits = candidates(imageData, MIN_AREA_ALL).filter(cardLike);
+    const notContainer = withoutContainers(fits);
     // Duplicates (passes, inner border of a card): keep the largest
     const kept = [];
     for (const quad of notContainer.sort((a, b) => b.area - a.area))

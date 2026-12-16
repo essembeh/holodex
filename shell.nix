@@ -1,9 +1,9 @@
-# Dev shell (direnv: `use nix` in .envrc): Node 24 and nixpkgs' Playwright browsers.
+# Dev shell (direnv: `use nix` in .envrc): Node 24, nixpkgs' Playwright browsers, ffmpeg for the detection bench.
 # Playwright's downloaded browsers do not run on NixOS: @playwright/test is pinned to the nixpkgs version.
 { pkgs ? import <nixpkgs> { } }:
 
 pkgs.mkShell {
-  packages = [ pkgs.nodejs_24 ];
+  packages = [ pkgs.nodejs_24 pkgs.ffmpeg ];
 
   PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
   PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";

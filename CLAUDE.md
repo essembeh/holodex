@@ -48,7 +48,7 @@ npm + Vite, plain JavaScript (ES modules, no TypeScript, no framework), same too
 
 ## Commands
 
-No global Node on this NixOS machine: `shell.nix` provides Node 24 and nixpkgs' Playwright browsers, loaded by
+No global Node on this NixOS machine: `shell.nix` provides Node 24, nixpkgs' Playwright browsers and ffmpeg, loaded by
 direnv (`.envrc`). From a shell without direnv: `nix-shell --run '…'`. `@playwright/test` stays pinned to the
 nixpkgs Playwright version (1.64.1): the shell warns when they differ.
 
@@ -58,6 +58,7 @@ nixpkgs Playwright version (1.64.1): the shell warns when they differ.
 | `npm run build` / `npm run preview` | build into `dist/` / serve it on port 8000 |
 | `npm run lint` / `npm run format` | Prettier (width 120), check / fix |
 | `npm test` | Playwright end-to-end test (scan, gestures, PDF round trip), Chromium + WebKit, on the built site |
+| `npm run bench` | detection bench on the real photos of `captures/` (git-ignored, copyrighted), results in `captures/results/` |
 
 `lint` and `test` are distinct gates, both must pass before a change is ready.
 
