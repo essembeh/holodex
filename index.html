@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1f2430" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Holodex" />
+    <meta name="description" content="Digital binder for trading cards" />
+    <title>Holodex</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" /></symbol>
+      <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></symbol>
+      <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" /></symbol>
+      <symbol id="i-camera" viewBox="0 0 24 24">
+        <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+        <circle cx="12" cy="13" r="3.5" />
+      </symbol>
+      <symbol id="i-page" viewBox="0 0 24 24">
+        <path
+          d="M4 4h4.5v6H4zM9.75 4h4.5v6h-4.5zM15.5 4H20v6h-4.5zM4 14h4.5v6H4zM9.75 14h4.5v6h-4.5zM15.5 14H20v6h-4.5z"
+        />
+      </symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24">
+        <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+        <circle cx="15" cy="7" r="2" />
+        <circle cx="9" cy="17" r="2" />
+      </symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6" /></symbol>
+      <symbol id="i-tray" viewBox="0 0 24 24"><path d="M4 13l2.5-8h11l2.5 8v6H4zM4 13h5l1 2h4l1-2h5" /></symbol>
+      <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 19h14" /></symbol>
+      <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 19h14" /></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3" />
+        <path
+          d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"
+        />
+      </symbol>
+      <symbol id="i-info" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 11v6M12 7.5v.01" />
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></symbol>
+      <symbol id="i-rotate" viewBox="0 0 24 24">
+        <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+        <path d="M20 4v5h-5" />
+      </symbol>
+    </svg>
+
+    <header class="topbar">
+      <button id="menu-button" class="icon" data-i18n-label="menu.open" aria-label="Menu">
+        <svg><use href="#i-menu" /></svg>
+      </button>
+      <h1>Holodex</h1>
+      <span id="page-label" class="page-label"></span>
+    </header>
+
+    <main id="binder-area" class="binder-area">
+      <button id="prev-page" class="icon nav prev" data-i18n-label="nav.prev" aria-label="Previous page">
+        <svg><use href="#i-prev" /></svg>
+      </button>
+      <div id="spread" class="spread"></div>
+      <button id="next-page" class="icon nav next" data-i18n-label="nav.next" aria-label="Next page">
+        <svg><use href="#i-next" /></svg>
+      </button>
+    </main>
+
+    <div class="dock">
+      <section class="tray" aria-labelledby="tray-title">
+        <h2 id="tray-title"><span data-i18n="tray.title">Tray</span> <span id="tray-count"></span></h2>
+        <div id="tray-list" class="tray-list"></div>
+        <p id="tray-empty" class="tray-empty" data-i18n="tray.empty">Drop a card here to move it</p>
+      </section>
+
+      <footer class="commands">
+        <button
+          id="tray-toggle"
+          class="tray-toggle icon"
+          aria-pressed="true"
+          data-i18n-label="tray.toggle"
+          aria-label="Show the tray"
+        >
+          <svg><use href="#i-tray" /></svg><span id="tray-badge" class="tray-badge"></span>
+        </button>
+        <!-- Desktop: the three captures side by side (spec 001 §5) -->
+        <div class="capture-row">
+          <button data-capture="quick" class="primary">
+            <svg><use href="#i-camera" /></svg><span data-i18n="cmd.quick">Quick capture</span>
+          </button>
+          <button data-capture="advanced">
+            <svg><use href="#i-sliders" /></svg><span data-i18n="cmd.advancedLong">Advanced capture</span>
+          </button>
+          <button data-capture="multi">
+            <svg><use href="#i-page" /></svg><span data-i18n="cmd.multi">Several cards</span>
+          </button>
+        </div>
+        <!-- Mobile: one split button, the main part runs the remembered mode, the arrow picks another -->
+        <div class="capture-split">
+          <button id="capture-main" class="primary">
+            <svg><use id="capture-icon" href="#i-camera" /></svg><span id="capture-label"></span>
+          </button>
+          <button
+            id="capture-more"
+            class="primary"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            data-i18n-label="cmd.more"
+            aria-label="Other captures"
+          >
+            <svg><use href="#i-up" /></svg>
+          </button>
+          <div id="capture-menu" class="capture-menu" role="menu" hidden>
+            <button role="menuitemradio" data-mode="quick">
+              <svg><use href="#i-camera" /></svg><span data-i18n="cmd.quick">Quick capture</span>
+            </button>
+            <button role="menuitemradio" data-mode="advanced">
+              <svg><use href="#i-sliders" /></svg><span data-i18n="cmd.advancedLong">Advanced capture</span>
+            </button>
+            <button role="menuitemradio" data-mode="multi">
+              <svg><use href="#i-page" /></svg><span data-i18n="cmd.multi">Several cards</span>
+            </button>
+          </div>
+        </div>
+      </footer>
+
+      <!-- Shown during a drag, over the tray and the commands (spec 001 §6.3) -->
+      <div class="drop-dock">
+        <div class="drop-zone to-tray" data-drop="tray">
+          <svg><use href="#i-tray" /></svg><span data-i18n="drop.tray">Tray</span>
+        </div>
+        <div class="drop-zone to-trash" data-drop="trash">
+          <svg><use href="#i-trash" /></svg><span data-i18n="drop.trash">Delete</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick opens the camera directly; without capture, the phone offers the camera or the photo library -->
+    <input id="input-quick" type="file" accept="image/*" capture="environment" hidden />
+    <input id="input-advanced" type="file" accept="image/*" hidden />
+    <input id="input-multi" type="file" accept="image/*" hidden />
+    <input id="input-pdf" type="file" accept="application/pdf,.pdf" hidden />
+
+    <dialog id="menu" class="drawer">
+      <!-- The header covers the menu button: a second tap there cannot hit an action (spec 001 §10) -->
+      <header class="drawer-head">
+        <h2>Holodex</h2>
+        <button data-close class="icon" data-i18n-label="common.close" aria-label="Close">
+          <svg><use href="#i-close" /></svg>
+        </button>
+      </header>
+      <nav>
+        <h3 data-i18n="menu.backup">Backup</h3>
+        <button data-action="export">
+          <svg><use href="#i-export" /></svg><span data-i18n="menu.export">Export to PDF</span>
+        </button>
+        <button data-action="import">
+          <svg><use href="#i-import" /></svg><span data-i18n="menu.import">Import a PDF</span>
+        </button>
+        <h3 data-i18n="menu.app">App</h3>
+        <button data-action="prefs">
+          <svg><use href="#i-gear" /></svg><span data-i18n="menu.prefs">Preferences</span>
+        </button>
+        <button data-action="about">
+          <svg><use href="#i-info" /></svg><span data-i18n="menu.about">About</span>
+        </button>
+        <button data-action="reset" class="danger">
+          <svg><use href="#i-trash" /></svg><span data-i18n="menu.reset">Reset the binder</span>
+        </button>
+      </nav>
+    </dialog>
+
+    <dialog id="prefs" class="modal">
+      <h2 data-i18n="prefs.title">Preferences</h2>
+      <label>
+        <span data-i18n="prefs.language">Language</span>
+        <select id="pref-lang">
+          <option value="auto" data-i18n="prefs.auto">Automatic</option>
+          <option value="fr">Français</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+      <label>
+        <span data-i18n="prefs.theme">Theme</span>
+        <select id="pref-theme">
+          <option value="auto" data-i18n="prefs.auto">Automatic</option>
+          <option value="light" data-i18n="prefs.light">Light</option>
+          <option value="dark" data-i18n="prefs.dark">Dark</option>
+        </select>
+      </label>
+      <div class="actions">
+        <button data-close class="primary" data-i18n="common.close">Close</button>
+      </div>
+    </dialog>
+
+    <dialog id="about" class="modal">
+      <h2>Holodex <span id="about-version" class="muted"></span></h2>
+      <p data-i18n="about.tagline">Digital binder for trading cards. Everything stays in this browser.</p>
+      <p id="about-storage"></p>
+      <p class="muted" data-i18n="about.install">
+        On iPhone and iPad, Safari may erase the data of a website not visited for 7 days: add Holodex to the home
+        screen, and export a PDF regularly to keep a backup.
+      </p>
+      <p class="muted">
+        <span data-i18n="about.license">Free software under the GPL-3.0-or-later licence.</span>
+        <a href="https://github.com/essembeh/holodex" target="_blank" rel="noopener">GitHub</a>
+      </p>
+      <div class="actions">
+        <button data-close class="primary" data-i18n="common.close">Close</button>
+      </div>
+    </dialog>
+
+    <dialog id="slot-menu" class="modal">
+      <h2 id="slot-menu-title"></h2>
+      <div class="slot-captures">
+        <button data-capture="quick" class="primary">
+          <svg><use href="#i-camera" /></svg><span data-i18n="cmd.quick">Quick capture</span>
+        </button>
+        <button data-capture="advanced">
+          <svg><use href="#i-sliders" /></svg><span data-i18n="cmd.advanced">Advanced</span>
+        </button>
+      </div>
+      <h3 id="slot-tray-title" data-i18n="slot.fromTray">Or take a card from the tray</h3>
+      <div id="slot-tray" class="slot-tray"></div>
+      <div class="actions">
+        <button data-close data-i18n="common.cancel">Cancel</button>
+      </div>
+    </dialog>
+
+    <dialog id="confirm" class="modal">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-message"></p>
+      <div id="confirm-actions" class="actions"></div>
+    </dialog>
+
+    <div id="zoom" class="zoom" hidden>
+      <img id="zoom-image" alt="" />
+      <button id="zoom-close" class="icon" data-i18n-label="common.close" aria-label="Close">
+        <svg><use href="#i-close" /></svg>
+      </button>
+      <button id="zoom-prev" class="icon nav prev" data-i18n-label="nav.prev" aria-label="Previous">
+        <svg><use href="#i-prev" /></svg>
+      </button>
+      <button id="zoom-next" class="icon nav next" data-i18n-label="nav.next" aria-label="Next">
+        <svg><use href="#i-next" /></svg>
+      </button>
+    </div>
+
+    <div id="scanner" class="scanner" hidden></div>
+
+    <div id="busy" class="busy" hidden>
+      <div class="spinner"></div>
+      <p id="busy-label"></p>
+    </div>
+
+    <div id="toast" class="toast" role="status" hidden>
+      <span id="toast-message"></span>
+      <button id="toast-action"></button>
+    </div>
+
+    <script type="module" src="/src/js/main.js"></script>
+  </body>
+</html>
