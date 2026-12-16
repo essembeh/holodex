@@ -1,10 +1,21 @@
 # Holodex
 
+[![Build & Tests](https://github.com/essembeh/holodex/actions/workflows/release.yml/badge.svg)](https://github.com/essembeh/holodex/actions/workflows/release.yml)
+
+**👉 Use it now: [essembeh.github.io/holodex](https://essembeh.github.io/holodex/)**: nothing to install, open it on
+your phone and add it to the home screen.
+
 > **TL;DR** A digital binder for your trading cards: snap a card with your phone and it lands in the
 > next empty pocket, capture several cards at once, reorganise by drag and drop, export the binder as
 > a printable PDF. Runs in the browser, installs on a phone home screen, stores nothing on any server.
 
 Made for Pokémon cards, works with any 63 × 88 mm trading card.
+
+<p align="center">
+  <img src="docs/screenshots/desktop.png" alt="Holodex on a computer: two binder pages side by side, the tray on top" width="68%">
+  &nbsp;
+  <img src="docs/screenshots/mobile.png" alt="Holodex on a phone: one binder page, the shutter at the bottom" width="26%">
+</p>
 
 ## 🔒 Privacy
 
@@ -32,7 +43,10 @@ Made for Pokémon cards, works with any 63 × 88 mm trading card.
 
 ## Install
 
-The site is static: build it and serve `dist/` with any web server, under any path.
+Nothing to install: the official instance is **[essembeh.github.io/holodex](https://essembeh.github.io/holodex/)**,
+deployed from `main`. On a phone, add it to the home screen to use it as an app (offline included).
+
+To host your own instance: the site is static, build it and serve `dist/` with any web server, under any path.
 
 ```sh
 npm ci
@@ -55,8 +69,31 @@ The camera and the installable app need HTTPS (or `localhost`).
 | `npm run build` / `npm run preview` | build into `dist/` / serve it on port 8000 |
 | `npm run lint` / `npm run format` | Prettier, check / fix |
 | `npm test` | Playwright end-to-end test, Chromium and WebKit |
+| `npm run bench` | card detection on your own photos in `captures/` (git-ignored), results in `captures/results/` |
+
+On NixOS, `shell.nix` (loaded by direnv) provides Node, the Playwright browsers and ffmpeg.
 
 Design decisions are in [`docs/specs/`](docs/specs) (in French).
+
+## Continuous integration and deployment
+
+[`.github/workflows/release.yml`](.github/workflows/release.yml) runs on every push:
+
+| Job | What | When |
+| --- | --- | --- |
+| **Formatting** | `npm run lint` (Prettier) | every push |
+| **End-to-end test** | `npm test` in Chromium and WebKit, on the built site; the Playwright report is kept 7 days on failure | every push |
+| **Build docker image** | builds the image, checks it serves the right headers, pushes it to `ghcr.io/essembeh/holodex` (tag per branch, `latest` for `main`) | after the two gates |
+| **Delete untagged images** | removes the images no tag points to any more | after the image |
+| **Deploy on GitHub Pages** | `npm run build`, then publishes `dist/` to [essembeh.github.io/holodex](https://essembeh.github.io/holodex/) | `main` only, after the two gates |
+
+A push on `main` that passes lint and tests is live a few minutes later. Every action is pinned to a commit.
+
+One-time setup of the repository:
+
+- **Settings → Pages → Source: GitHub Actions**.
+- After the first image push, in the `holodex` package settings: give this repository the **Admin** role
+  (needed to delete untagged images).
 
 ## Licence
 
