@@ -6,6 +6,7 @@ import { applyI18n, language, setLanguage, t } from "./i18n.js";
 import { applyTheme, loadPrefs, savePrefs } from "./prefs.js";
 import { scan } from "./scanner.js";
 import * as storage from "./storage.js";
+import { tour } from "./tour.js";
 import { busy, cancelButton, choose, hideToast, toast } from "./ui.js";
 
 const VERSION = __APP_VERSION__;
@@ -602,12 +603,15 @@ const actions = {
       used === null ? t("about.count", { count }) : t("about.storage", { count, size: megabytes.format(used / 1e6) });
     $("about").showModal();
   },
+  tutorial: () => startTour(),
   reset: async () => {
     if (!(await confirmDestroy("reset"))) return;
     forgetUrls([...urls.keys()]);
     first = 0;
     await save({ pages: [], tray: [] }, { clear: true });
     toast(t("toast.reset"));
+    // A fresh binder starts like a first visit
+    startTour();
   },
 };
 
@@ -633,6 +637,21 @@ $("pref-theme").addEventListener("change", (event) => {
   applyTheme(prefs.theme);
 });
 
+// --- Tutorial: shown once on the first visit, again from the menu (spec 001 §5.1) -----------------
+
+async function startTour() {
+  const step = (key, target) => ({ title: t(`tour.${key}.title`), text: t(`tour.${key}.text`), target });
+  await tour([
+    step("welcome"),
+    step("mode", () => document.querySelector(".mode-switch")),
+    step(hasCamera ? "shoot" : "import", () => [$("shoot-camera"), $("shoot-file")]),
+    step("binder", () => $("spread")),
+    step("backup", () => $("menu-button")),
+  ]);
+  prefs.tutorial = true;
+  savePrefs(prefs);
+}
+
 // --- Boot -------------------------------------------------------------------------------------
 
 desktop.addEventListener("change", render);
@@ -643,10 +662,12 @@ setLanguage(prefs.lang);
 applyI18n();
 renderCaptureButtons();
 render();
-load().catch((error) => {
-  console.error(error);
-  toast(t("toast.storageError"), { duration: 10_000 });
-});
+load()
+  .catch((error) => {
+    console.error(error);
+    toast(t("toast.storageError"), { duration: 10_000 });
+  })
+  .then(() => prefs.tutorial || startTour());
 
 // Network-first service worker, production only (spec 001 §12)
 if (import.meta.env.PROD && "serviceWorker" in navigator && window.isSecureContext) {

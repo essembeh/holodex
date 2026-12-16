@@ -954,3 +954,97 @@ button.cancel {
   height: 100%;
   object-fit: contain;
 }
+
+/* --- Tutorial (spec 001 §5.1): a spotlight on the element, a card beside it --- */
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+}
+/* The element shown: the rest dimmed, a thick blue ring that pulses around it */
+.tour-spot {
+  position: fixed;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 6px var(--accent),
+    0 0 0 200vmax rgba(0, 0, 0, 0.7);
+  transition: all 0.25s ease;
+  pointer-events: none;
+}
+.tour-spot::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: inherit;
+  border: 3px solid var(--accent);
+  animation: tour-pulse 1.4s ease-out infinite;
+}
+@keyframes tour-pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.12);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-spot::after {
+    animation: none;
+  }
+}
+.tour.no-target .tour-spot::after {
+  display: none;
+}
+.tour.no-target .tour-spot {
+  left: 50% !important;
+  top: 50% !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+.tour-card {
+  position: fixed;
+  left: 0;
+  right: 0;
+  width: min(380px, calc(100vw - 24px));
+  margin: 0 auto;
+  padding: 16px 18px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+.tour.no-target .tour-card {
+  top: 50%;
+  transform: translateY(-50%);
+}
+.tour-card h3 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+.tour-card p {
+  margin: 0 0 14px;
+  line-height: 1.45;
+}
+.tour-card footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tour-count {
+  flex: 1;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.tour-skip {
+  background: transparent;
+  color: var(--muted);
+}
+.tour-skip[hidden] {
+  display: block;
+  visibility: hidden;
+}

@@ -146,6 +146,34 @@ const corners = (page) =>
     .getAttribute("points")
     .then((points) => points.split(" ").map((p) => p.split(",").map(Number)));
 
+// The tutorial covers the page on a first visit: seen already, except in its own test
+test.beforeEach(async ({ page }, info) => {
+  if (info.title.startsWith("tutorial")) return;
+  await page.addInitScript(() => {
+    const key = "holodex:v1:prefs";
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? "{}"), tutorial: true }));
+  });
+});
+
+test("tutorial: shown once on the first visit, again from the menu", async ({ page }) => {
+  await page.goto("./");
+  const card = page.locator(".tour-card");
+  await expect(card).toContainText("Welcome to Holodex");
+  for (let i = 0; i < 4; i++) await card.locator(".tour-next").click();
+  await expect(card).toContainText("Back up as a PDF");
+  await expect(card.locator(".tour-count")).toHaveText("5 / 5");
+  await card.locator(".tour-next").click();
+  await expect(page.locator(".tour")).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator("#page-label")).toBeVisible();
+  await expect(page.locator(".tour")).toHaveCount(0);
+  await openMenu(page);
+  await page.locator('[data-action="tutorial"]').click();
+  await expect(card).toContainText("Welcome to Holodex");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".tour")).toHaveCount(0);
+});
+
 test("captures fill the binder", async ({ page }) => {
   await page.goto("./");
   await expect(page.locator(".page")).toHaveCount(2);
@@ -295,6 +323,9 @@ test("empty slots, gestures and PDF round trip", async ({ page }) => {
   await page.getByRole("button", { name: "Reset the binder" }).click();
   await page.getByRole("button", { name: "Delete everything" }).click();
   await expect(filled(page)).toHaveCount(0);
+  // A reset starts like a first visit: the tutorial again
+  await expect(page.locator(".tour-card")).toContainText("Welcome to Holodex");
+  await page.locator(".tour-skip").click();
 
   await page.locator("#input-pdf").setInputFiles(pdf);
   await expect(filled(page)).toHaveCount(3);

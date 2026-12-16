@@ -10,6 +10,29 @@ const DICT = {
     "menu.about": "About",
     "menu.backup": "Backup",
     "menu.app": "App",
+    "menu.tutorial": "Tutorial",
+    "tour.next": "Next",
+    "tour.skip": "Skip",
+    "tour.done": "Let's go",
+    "tour.count": "{n} / {total}",
+    "tour.welcome.title": "Welcome to Holodex",
+    "tour.welcome.text":
+      "A digital binder for your trading cards: photograph them, file them in 9-pocket pages, move them around. Everything stays in this browser, nothing is sent anywhere.",
+    "tour.mode.title": "One card or several",
+    "tour.mode.text":
+      "1 card: one card per photo, its corners placed for you to check, then filed in the next empty pocket. Several: a whole binder page or cards laid on a table, tick the ones to keep.",
+    "tour.shoot.title": "Take or import a photo",
+    "tour.shoot.text":
+      "The round button opens the camera. The button on the right imports a photo you already have. Shoot the cards upright, out of their sleeve, in soft light, without flash.",
+    "tour.import.title": "Import a photo",
+    "tour.import.text":
+      "Pick a photo of a card, or of several cards, from your files. Shoot the cards upright, out of their sleeve, in soft light, without flash.",
+    "tour.binder.title": "Your binder",
+    "tour.binder.text":
+      "Tap a card to enlarge it, an empty pocket to fill it. Long press then drag a card to swap it, put it in the tray or the bin. Tap the page number to jump to a page.",
+    "tour.backup.title": "Back up as a PDF",
+    "tour.backup.text":
+      "In the menu: export the binder to a PDF, printable at real size, which also holds the photos. Import that PDF to restore it or to add it to another binder. Export one regularly.",
     "nav.prev": "Previous page",
     "nav.next": "Next page",
     "page.one": "Page {n} / {total}",
@@ -100,6 +123,29 @@ const DICT = {
     "menu.about": "À propos",
     "menu.backup": "Sauvegarde",
     "menu.app": "Application",
+    "menu.tutorial": "Tutoriel",
+    "tour.next": "Suivant",
+    "tour.skip": "Passer",
+    "tour.done": "C'est parti",
+    "tour.count": "{n} / {total}",
+    "tour.welcome.title": "Bienvenue dans Holodex",
+    "tour.welcome.text":
+      "Un classeur numérique pour vos cartes : photographiez-les, rangez-les dans des pages de 9, déplacez-les. Tout reste dans ce navigateur, rien n'est envoyé nulle part.",
+    "tour.mode.title": "Une carte ou plusieurs",
+    "tour.mode.text":
+      "1 carte : une carte par photo, ses coins placés pour que vous les vérifiiez, puis rangée dans le prochain emplacement vide. Plusieurs : une page de classeur entière ou des cartes posées sur une table, cochez celles à garder.",
+    "tour.shoot.title": "Prendre ou importer une photo",
+    "tour.shoot.text":
+      "Le bouton rond ouvre l'appareil photo. Le bouton de droite importe une photo existante. Photographiez les cartes debout, hors pochette, en lumière douce, sans flash.",
+    "tour.import.title": "Importer une photo",
+    "tour.import.text":
+      "Choisissez dans vos fichiers la photo d'une carte, ou de plusieurs. Photographiez les cartes debout, hors pochette, en lumière douce, sans flash.",
+    "tour.binder.title": "Votre classeur",
+    "tour.binder.text":
+      "Touchez une carte pour l'agrandir, un emplacement vide pour le remplir. Appui long puis glisser pour échanger une carte, la mettre au fourre-tout ou à la corbeille. Touchez le numéro de page pour sauter à une page.",
+    "tour.backup.title": "Sauvegarder en PDF",
+    "tour.backup.text":
+      "Dans le menu : exportez le classeur en PDF, imprimable à taille réelle, qui contient aussi les photos. Importez ce PDF pour le restaurer ou l'ajouter à un autre classeur. Exportez-en un régulièrement.",
     "nav.prev": "Page précédente",
     "nav.next": "Page suivante",
     "page.one": "Page {n} / {total}",
