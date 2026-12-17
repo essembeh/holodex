@@ -303,6 +303,10 @@ $("binder-area").addEventListener("pointerup", (event) => {
   if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) {
     endGesture();
     turn(dx < 0 ? 1 : -1);
+  } else if (Math.abs(dy) > 60 && Math.abs(dy) > 1.5 * Math.abs(dx)) {
+    // Down pulls the tray out from under the top bar, up pushes it back (spec 001 §5)
+    endGesture();
+    setTray(dy > 0);
   }
 });
 
@@ -467,11 +471,20 @@ function renderTrayToggle() {
   $("tray-toggle").setAttribute("aria-pressed", String(prefs.tray));
   layout();
 }
-$("tray-toggle").addEventListener("click", () => {
-  prefs.tray = !prefs.tray;
+// The tray slides down from under the top bar, and back up
+async function setTray(shown) {
+  if (prefs.tray === shown) return;
+  prefs.tray = shown;
   savePrefs(prefs);
+  const tray = document.querySelector(".tray");
+  const away = { transform: "translateY(-100%)", opacity: 0 };
+  const here = { transform: "none", opacity: 1 };
+  if (!shown && !reducedMotion.matches)
+    await tray.animate([here, away], { duration: 160, easing: "ease-in" }).finished.catch(() => {});
   renderTrayToggle();
-});
+  if (shown && !reducedMotion.matches) tray.animate([away, here], { duration: 200, easing: "ease-out" });
+}
+$("tray-toggle").addEventListener("click", () => setTray(!prefs.tray));
 renderTrayToggle();
 
 // --- PDF --------------------------------------------------------------------------------------

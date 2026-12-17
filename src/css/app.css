@@ -296,16 +296,34 @@ dialog.goto {
 }
 
 /* --- Tray --- */
+/* A drawer pulled down from under the top bar: its own surface, shadow, rounded bottom, a grabber */
 .tray {
   position: relative;
-  border-bottom: 1px solid var(--surface-2);
-  padding: 4px 0 6px;
+  z-index: 1;
+  margin: 0 6px;
+  padding: 6px 0 18px;
+  border-radius: 0 0 18px 18px;
+  border-top: 3px solid var(--tray);
+  background: var(--surface);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+}
+.tray::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  width: 36px;
+  height: 4px;
+  margin-left: -18px;
+  border-radius: 2px;
+  background: var(--muted);
+  opacity: 0.5;
 }
 .tray h2 {
   margin: 0 12px 4px;
   font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--muted);
+  font-weight: 700;
+  color: var(--tray);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }

@@ -270,6 +270,26 @@ test("command bar: camera in the middle, file only without a camera", async ({ p
   await expect(page.locator("#shoot-file")).toContainText("Import a photo");
 });
 
+test("tray: a swipe down on the page opens it, a swipe up closes it", async ({ page }) => {
+  // A finger: Playwright's mouse makes mouse pointer events, ignored by the swipe
+  const swipe = (dy) =>
+    page.locator("#binder-area").evaluate((area, dy) => {
+      const at = (type, y) =>
+        area.dispatchEvent(new PointerEvent(type, { pointerType: "touch", clientX: 200, clientY: y, bubbles: true }));
+      at("pointerdown", 400);
+      at("pointerup", 400 + dy);
+    }, dy);
+  await page.goto("./");
+  await expect(page.locator(".tray")).toBeVisible();
+  await swipe(-120);
+  await expect(page.locator(".tray")).toBeHidden();
+  await expect(page.locator("#tray-toggle")).toHaveAttribute("aria-pressed", "false");
+  await page.reload();
+  await expect(page.locator(".tray")).toBeHidden();
+  await swipe(120);
+  await expect(page.locator(".tray")).toBeVisible();
+});
+
 test("export in the installed app: shared from a fresh tap", async ({ page }) => {
   await page.addInitScript(() => {
     navigator.standalone = true;

@@ -26,7 +26,7 @@ const DICT = {
       "Pick a photo from your files. Every card wholly on it is found: one card, a binder page, cards laid on a table. A card cut by the edge of the photo is left out. Shoot upright, out of the sleeve, in soft light, without flash.",
     "tour.binder.title": "Your binder",
     "tour.binder.text":
-      "Tap a card to enlarge it, an empty pocket to fill it. Long press then drag a card to swap it, put it in the tray or the bin. Tap the page number to jump to a page.",
+      "Tap a card to enlarge it, an empty pocket to fill it. Long press then drag a card to swap it, put it in the tray or the bin. Tap the page number to jump to a page. Swipe down on the page to open the tray, up to close it.",
     "tour.backup.title": "Back up as a PDF",
     "tour.backup.text":
       "In the menu: export the binder to a PDF, printable at real size, which also holds the photos. Import that PDF to restore it or to add it to another binder. Export one regularly.",
@@ -136,7 +136,7 @@ const DICT = {
       "Choisissez une photo dans vos fichiers. Toutes les cartes entièrement dessus sont trouvées : une carte, une page de classeur, des cartes posées sur une table. Une carte coupée par le bord de la photo est ignorée. Photographiez debout, hors pochette, en lumière douce, sans flash.",
     "tour.binder.title": "Votre classeur",
     "tour.binder.text":
-      "Touchez une carte pour l'agrandir, un emplacement vide pour le remplir. Appui long puis glisser pour échanger une carte, la mettre au fourre-tout ou à la corbeille. Touchez le numéro de page pour sauter à une page.",
+      "Touchez une carte pour l'agrandir, un emplacement vide pour le remplir. Appui long puis glisser pour échanger une carte, la mettre au fourre-tout ou à la corbeille. Touchez le numéro de page pour sauter à une page. Balayez la page vers le bas pour ouvrir le fourre-tout, vers le haut pour le fermer.",
     "tour.backup.title": "Sauvegarder en PDF",
     "tour.backup.text":
       "Dans le menu : exportez le classeur en PDF, imprimable à taille réelle, qui contient aussi les photos. Importez ce PDF pour le restaurer ou l'ajouter à un autre classeur. Exportez-en un régulièrement.",
