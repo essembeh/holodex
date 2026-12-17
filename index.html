@@ -238,10 +238,13 @@
     </dialog>
 
     <div id="zoom" class="zoom" hidden>
+      <header class="zoom-bar">
+        <span id="zoom-count"></span>
+        <button id="zoom-close" class="icon" data-i18n-label="common.close" aria-label="Close">
+          <svg><use href="#i-close" /></svg>
+        </button>
+      </header>
       <img id="zoom-image" alt="" />
-      <button id="zoom-close" class="icon" data-i18n-label="common.close" aria-label="Close">
-        <svg><use href="#i-close" /></svg>
-      </button>
       <button id="zoom-prev" class="icon nav prev" data-i18n-label="nav.prev" aria-label="Previous">
         <svg><use href="#i-prev" /></svg>
       </button>

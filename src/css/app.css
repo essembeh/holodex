@@ -661,24 +661,42 @@ dialog.drawer nav button.danger {
   z-index: 30;
   display: grid;
   place-items: center;
-  background: rgba(0, 0, 0, 0.85);
+  background: rgba(0, 0, 0, 0.92);
   touch-action: none;
+}
+/* Its own bar over the app's top bar: no button of the app shows through under the close button */
+.zoom-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 54px;
+  padding: env(safe-area-inset-top) 10px 0 16px;
+  background: #000;
+  color: #fff;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.zoom .zoom-bar button {
+  position: static;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
 }
 .zoom[hidden] {
   display: none;
 }
 .zoom img {
   max-width: 92vw;
-  max-height: 88dvh;
+  max-height: calc(100dvh - 54px - env(safe-area-inset-top) - 32px);
+  margin-top: calc(54px + env(safe-area-inset-top));
   border-radius: 4.5%/3.2%;
 }
 .zoom button {
   position: absolute;
   color: #fff;
-}
-#zoom-close {
-  top: calc(10px + env(safe-area-inset-top));
-  right: 10px;
 }
 .zoom .nav {
   top: 50%;

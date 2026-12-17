@@ -293,6 +293,27 @@ test("tray: a swipe down on the page opens it, a swipe up closes it", async ({ p
   await expect(page.locator(".tray")).toBeHidden();
 });
 
+test("zoom: next and previous go through the whole collection, the binder follows", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./");
+  await shoot(page, await photo(page, "page"));
+  await page.locator(".scan-actions button.confirm").click({ timeout: 60_000 });
+  await fileOne(page, await photo(page, "card"));
+  await expect.poll(() => stored(page)).toEqual({ tray: 0, cards: 10 });
+  // The last capture left the binder on page 2, where its card went
+  await page.locator("#prev-page").click();
+  await expect(page.locator("#page-label")).toContainText("1 /");
+  await page.mouse.move(1, 1);
+  await slot(page, 8).locator(".card").click();
+  await expect(page.locator("#zoom-count")).toHaveText("Page 1 · 9 / 10");
+  await page.locator("#zoom-next").click();
+  await expect(page.locator("#zoom-count")).toHaveText("Page 2 · 10 / 10");
+  await expect(page.locator("#zoom-next")).toBeHidden();
+  await page.screenshot({ path: test.info().outputPath("zoom.png") });
+  await page.locator("#zoom-close").click();
+  await expect(page.locator("#page-label")).toContainText("2");
+});
+
 test("export in the installed app: shared from a fresh tap", async ({ page }) => {
   await page.addInitScript(() => {
     navigator.standalone = true;

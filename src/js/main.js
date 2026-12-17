@@ -246,8 +246,9 @@ const gestures = setupDrag({
   onTap: (node) => {
     const from = locate(node);
     if (!from) return;
-    const ids = from.kind === "slot" ? binder.pages[from.page].filter(Boolean) : binder.tray;
-    openZoom(ids, ids.indexOf(node.dataset.card));
+    // From the binder, the whole collection in binder order; from the tray, the tray (spec 001 §6.5)
+    const ids = from.kind === "slot" ? binder.pages.flat().filter(Boolean) : binder.tray;
+    openZoom(ids, ids.indexOf(node.dataset.card), from.kind);
   },
   onStart: () => {
     hideToast();
@@ -366,10 +367,10 @@ $("slot-menu").addEventListener("click", (event) => {
 
 // --- Zoom -------------------------------------------------------------------------------------
 
-const zoom = { ids: [], index: 0 };
+const zoom = { ids: [], index: 0, from: "slot" };
 
-function openZoom(ids, index) {
-  Object.assign(zoom, { ids: [...ids], index });
+function openZoom(ids, index, from) {
+  Object.assign(zoom, { ids: [...ids], index, from });
   showZoom();
   $("zoom").hidden = false;
 }
@@ -379,6 +380,16 @@ function showZoom() {
   cardUrl(id).then((url) => zoom.ids[zoom.index] === id && ($("zoom-image").src = url));
   $("zoom-prev").hidden = zoom.index === 0;
   $("zoom-next").hidden = zoom.index >= zoom.ids.length - 1;
+  const count = `${zoom.index + 1} / ${zoom.ids.length}`;
+  if (zoom.from === "tray") return ($("zoom-count").textContent = `${t("tray.title")} · ${count}`);
+  // The binder follows behind: closed, the zoom leaves it on the page of the last card seen
+  const page = binder.pages.findIndex((cards) => cards.includes(id));
+  $("zoom-count").textContent = `${t("slot.page", { page: page + 1 })} · ${count}`;
+  const n = perView();
+  if (page >= 0 && (page < first || page >= first + n)) {
+    first = page - (page % n);
+    render();
+  }
 }
 
 function stepZoom(delta) {
