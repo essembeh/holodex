@@ -887,55 +887,152 @@ button.cancel {
   display: none;
 }
 
-/* --- Empty slot menu --- */
+/* --- Empty slot menu (spec 001 §6.4): a sheet from the bottom on a phone --- */
+.slot-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.slot-head > div:not(.slot-map) {
+  flex: 1;
+}
+#slot-menu h2 {
+  margin: 0;
+}
+#slot-menu-page {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.slot-head button.icon {
+  align-self: flex-start;
+  background: var(--surface-2);
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+}
+.slot-map {
+  display: grid;
+  grid-template-columns: repeat(3, 10px);
+  gap: 2px;
+  padding: 4px;
+  border-radius: 6px;
+  background: var(--binder);
+}
+.slot-map span {
+  aspect-ratio: 63 / 88;
+  border-radius: 1.5px;
+  background: rgba(255, 255, 255, 0.22);
+}
+.slot-map span.here {
+  background: var(--accent);
+  box-shadow: 0 0 0 1.5px #fff;
+}
 .slot-captures {
   display: flex;
-  gap: 8px;
-}
-#slot-menu .actions button {
-  flex: 1;
-  padding: 12px;
-  font-weight: 600;
+  gap: 10px;
 }
 .slot-captures button[hidden] {
   display: none;
 }
 .slot-captures button {
-  flex: 1;
-  padding: 12px 8px;
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-#slot-menu h3 {
-  margin: 16px 0 8px;
-  font-size: 0.9rem;
+  gap: 8px;
+  padding: 16px 4px 14px;
+  border-radius: 14px;
+  font-size: 0.92rem;
   font-weight: 600;
-  color: var(--muted);
+  white-space: nowrap;
+  color: var(--accent);
+  background: var(--accent-soft);
 }
-#slot-menu h3[hidden] {
+.slot-captures button.primary {
+  color: var(--accent-text);
+  background: var(--accent);
+  box-shadow: 0 4px 12px rgba(47, 111, 219, 0.35);
+}
+.slot-captures button svg {
+  width: 30px;
+  height: 30px;
+}
+.slot-from-tray {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--surface-2);
+}
+.slot-from-tray[hidden] {
   display: none;
 }
+#slot-menu h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--tray);
+}
+#slot-menu h3 svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+/* One row that scrolls sideways, however many cards the tray holds */
 .slot-tray {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
-  gap: 8px;
-  max-height: 40dvh;
-  overflow-y: auto;
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  scroll-snap-type: x proximity;
 }
 .slot-tray-card {
+  flex: none;
+  width: 76px;
   padding: 0;
   aspect-ratio: 63 / 88;
   border-radius: 4.5%/3.2%;
   overflow: hidden;
   background: transparent;
+  box-shadow: var(--shadow);
+  scroll-snap-align: start;
 }
 .slot-tray-card img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+@media (max-width: 600px) {
+  dialog.sheet {
+    width: 100%;
+    max-width: 100%;
+    margin: auto 0 0;
+    border-radius: 20px 20px 0 0;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+  dialog.sheet[open] {
+    animation: sheet-up 0.22s ease-out;
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.sheet[open] {
+    animation: none;
+  }
 }
 
 /* --- Tutorial (spec 001 §5.1): a spotlight on the element, a card beside it --- */

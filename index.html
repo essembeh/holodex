@@ -201,21 +201,31 @@
       <div class="goto-ends"><span>1</span><span id="goto-total"></span></div>
     </dialog>
 
-    <dialog id="slot-menu" class="modal">
-      <h2 id="slot-menu-title"></h2>
+    <dialog id="slot-menu" class="modal sheet">
+      <header class="slot-head">
+        <div id="slot-map" class="slot-map" aria-hidden="true"></div>
+        <div>
+          <h2 id="slot-menu-title"></h2>
+          <p id="slot-menu-page"></p>
+        </div>
+        <button data-close class="icon" data-i18n-label="common.close" aria-label="Close">
+          <svg><use href="#i-close" /></svg>
+        </button>
+      </header>
       <div class="slot-captures">
         <button data-source="camera">
-          <svg><use href="#i-camera" /></svg><span data-i18n="source.camera">Camera</span>
+          <svg><use href="#i-camera" /></svg><span data-i18n="source.camera">Take a photo</span>
         </button>
         <button data-source="file">
-          <svg><use href="#i-image" /></svg><span data-i18n="source.file">Photo file</span>
+          <svg><use href="#i-image" /></svg><span data-i18n="source.file">Import a photo</span>
         </button>
       </div>
-      <h3 id="slot-tray-title" data-i18n="slot.fromTray">Or take a card from the tray</h3>
-      <div id="slot-tray" class="slot-tray"></div>
-      <div class="actions">
-        <button data-close class="cancel" data-i18n="common.cancel">Cancel</button>
-      </div>
+      <section id="slot-from-tray" class="slot-from-tray">
+        <h3>
+          <svg><use href="#i-tray" /></svg><span data-i18n="slot.fromTray">From the tray</span>
+        </h3>
+        <div id="slot-tray" class="slot-tray"></div>
+      </section>
     </dialog>
 
     <dialog id="confirm" class="modal">

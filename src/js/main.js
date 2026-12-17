@@ -317,7 +317,16 @@ $("spread").addEventListener("click", (event) => {
   const page = Number(cell.dataset.page);
   const slot = Number(cell.dataset.slot);
   const dialog = $("slot-menu");
-  $("slot-menu-title").textContent = t("slot.title", { page: page + 1, slot: slot + 1 });
+  $("slot-menu-title").textContent = t("slot.title", { slot: slot + 1 });
+  $("slot-menu-page").textContent = t("slot.page", { page: page + 1 });
+  // Where the pocket is on the page, as a 3 × 3 thumbnail
+  $("slot-map").replaceChildren(
+    ...Array.from({ length: 9 }, (_, i) => {
+      const cell = document.createElement("span");
+      if (i === slot) cell.className = "here";
+      return cell;
+    }),
+  );
   dialog.dataset.page = page;
   dialog.dataset.slot = slot;
   // The remembered mode stands out, as on the main capture button
@@ -325,7 +334,7 @@ $("spread").addEventListener("click", (event) => {
     button.hidden = button.dataset.source === "camera" && !hasCamera;
     button.classList.toggle("primary", button.dataset.source === (hasCamera ? "camera" : "file"));
   }
-  $("slot-tray-title").hidden = !binder.tray.length;
+  $("slot-from-tray").hidden = !binder.tray.length;
   $("slot-tray").replaceChildren(
     ...binder.tray.map((id, index) => {
       const button = document.createElement("button");
