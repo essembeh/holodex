@@ -35,7 +35,8 @@ export function busy(label) {
 }
 
 /**
- * Modal choice. buttons: [{ label, value, kind: "primary" | "danger" | undefined }].
+ * Modal choice. buttons: [{ label, value, kind: "primary" | "danger" | undefined, action }].
+ * action() runs inside the click, while it still counts as a user gesture (share, open a file picker).
  * Resolves with the value of the button clicked, or null if dismissed (Escape).
  */
 export function choose(title, message, buttons) {
@@ -44,11 +45,14 @@ export function choose(title, message, buttons) {
   $("confirm-message").textContent = message;
   const actions = $("confirm-actions");
   actions.replaceChildren(
-    ...buttons.map(({ label, value, kind }) => {
+    ...buttons.map(({ label, value, kind, action }) => {
       const button = document.createElement("button");
       button.textContent = label;
       if (kind) button.className = kind;
-      button.addEventListener("click", () => dialog.close(value));
+      button.addEventListener("click", () => {
+        action?.();
+        dialog.close(value);
+      });
       return button;
     }),
   );

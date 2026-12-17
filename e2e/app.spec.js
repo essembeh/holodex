@@ -270,6 +270,26 @@ test("command bar: camera in the middle, file only without a camera", async ({ p
   await expect(page.locator("#shoot-file")).toContainText("Import a photo");
 });
 
+test("export in the installed app: shared from a fresh tap", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.standalone = true;
+    navigator.canShare = () => true;
+    navigator.share = async ({ files }) => {
+      // Like Safari: a share outside a user gesture is refused
+      if (!navigator.userActivation.isActive) throw new DOMException("No user gesture", "NotAllowedError");
+      window.shared = files[0].name;
+    };
+  });
+  await page.goto("./");
+  await fileOne(page, await photo(page, "card"));
+  await expect(filled(page)).toHaveCount(1);
+  await openMenu(page);
+  await page.getByRole("button", { name: "Export to PDF" }).click();
+  await expect(page.locator("#confirm")).toContainText("PDF ready", { timeout: 30_000 });
+  await page.getByRole("button", { name: "Save the PDF" }).click();
+  await expect.poll(() => page.evaluate(() => window.shared)).toMatch(/^holodex-.*\.pdf$/);
+});
+
 test("empty slots, gestures and PDF round trip", async ({ page }) => {
   // A computer without a camera
   await page.addInitScript(() => (navigator.mediaDevices.enumerateDevices = async () => []));

@@ -489,10 +489,18 @@ async function exportBinder() {
     const name = `holodex-${new Date().toISOString().slice(0, 10)}.pdf`;
     const file = new File([bytes], name, { type: "application/pdf" });
     busy(null);
-    // Downloads are unreliable in an installed app on iOS: share the file instead (spec 001 §8)
+    // Downloads do nothing in an installed app on iOS: share the file instead. Sharing needs a fresh tap,
+    // the one that started the export has expired while the PDF was made (spec 001 §8)
     const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
     if (standalone && navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file] }).catch(() => {});
+      const share = () =>
+        navigator.share({ files: [file] }).catch((error) => {
+          if (error?.name !== "AbortError") toast(t("toast.shareFailed", { detail: error?.message ?? error }));
+        });
+      await choose(t("pdf.readyTitle"), t("pdf.readyMessage", { name }), [
+        cancelButton(),
+        { label: t("pdf.save"), value: "save", kind: "primary", action: share },
+      ]);
     } else {
       const link = document.createElement("a");
       link.href = URL.createObjectURL(file);
