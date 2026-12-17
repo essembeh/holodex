@@ -695,7 +695,10 @@ dialog.drawer nav button.danger {
 }
 
 /* --- Scanner --- */
+/* Full screen on a phone; on a wide screen, a window over the dimmed app (spec 001 §7.3) */
 .scanner {
+  --scan-w: 100vw;
+  --scan-h: 100dvh;
   position: fixed;
   inset: 0;
   z-index: 20;
@@ -706,6 +709,37 @@ dialog.drawer nav button.danger {
 }
 .scanner[hidden] {
   display: none;
+}
+@media (min-width: 760px) {
+  .scanner {
+    --scan-w: min(900px, 92vw);
+    --scan-h: min(820px, 90dvh);
+    width: var(--scan-w);
+    height: var(--scan-h);
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow:
+      0 0 0 100vmax rgba(0, 0, 0, 0.55),
+      0 20px 50px rgba(0, 0, 0, 0.4);
+  }
+  .scanner header {
+    padding: 16px 20px 0;
+  }
+  .scan-view {
+    background: var(--bg);
+    margin: 10px 0 0;
+  }
+  .scanner .scan-actions {
+    justify-content: flex-end;
+    padding: 12px 20px;
+    border-top: 1px solid var(--surface-2);
+  }
+  .scanner .scan-actions button {
+    flex: 0 1 170px;
+  }
 }
 .scanner header {
   padding: 10px 14px 0;
@@ -735,8 +769,8 @@ dialog.drawer nav button.danger {
 }
 .scan-figure canvas {
   display: block;
-  max-width: calc(100vw - 48px);
-  max-height: calc(100dvh - 170px);
+  max-width: calc(var(--scan-w) - 48px);
+  max-height: calc(var(--scan-h) - 170px);
 }
 .scan-figure svg {
   position: absolute;
