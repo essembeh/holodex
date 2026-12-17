@@ -251,9 +251,10 @@ test("captures fill the binder", async ({ page }) => {
 });
 
 test("command bar: camera in the middle, file only without a camera", async ({ page }) => {
-  let devices = [{ kind: "videoinput", deviceId: "", label: "" }];
-  await page.exposeFunction("devices", () => devices);
-  await page.addInitScript(() => (navigator.mediaDevices.enumerateDevices = () => window.devices()));
+  await page.addInitScript(
+    (fake) => (navigator.mediaDevices.enumerateDevices = async () => fake),
+    [{ kind: "videoinput", deviceId: "", label: "" }],
+  );
   await page.goto("./");
   await expect(page.locator("#shoot-camera")).toBeVisible();
   let chooser = page.waitForEvent("filechooser");
@@ -263,11 +264,12 @@ test("command bar: camera in the middle, file only without a camera", async ({ p
   await page.locator("#shoot-file").click();
   expect(await (await chooser).element().getAttribute("id")).toBe("input-file");
 
-  // Without a camera: the import takes the middle, labelled
-  devices = [];
-  await page.reload();
-  await expect(page.locator("#shoot-camera")).toBeHidden();
-  await expect(page.locator("#shoot-file")).toContainText("Import a photo");
+  // Without a camera: the import takes the middle, labelled. A new page: no device list to swap on a reload
+  const other = await page.context().newPage();
+  await other.addInitScript(() => (navigator.mediaDevices.enumerateDevices = async () => []));
+  await other.goto("./");
+  await expect(other.locator("#shoot-camera")).toBeHidden();
+  await expect(other.locator("#shoot-file")).toContainText("Import a photo");
 });
 
 test("tray: a swipe down on the page opens it, a swipe up closes it", async ({ page }) => {
