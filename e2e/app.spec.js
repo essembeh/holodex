@@ -280,14 +280,15 @@ test("tray: a swipe down on the page opens it, a swipe up closes it", async ({ p
       at("pointerup", 400 + dy);
     }, dy);
   await page.goto("./");
-  await expect(page.locator(".tray")).toBeVisible();
-  await swipe(-120);
-  await expect(page.locator(".tray")).toBeHidden();
-  await expect(page.locator("#tray-toggle")).toHaveAttribute("aria-pressed", "false");
-  await page.reload();
+  // Closed on a first visit
   await expect(page.locator(".tray")).toBeHidden();
   await swipe(120);
   await expect(page.locator(".tray")).toBeVisible();
+  await expect(page.locator("#tray-toggle")).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(page.locator(".tray")).toBeVisible();
+  await swipe(-120);
+  await expect(page.locator(".tray")).toBeHidden();
 });
 
 test("export in the installed app: shared from a fresh tap", async ({ page }) => {
@@ -323,9 +324,9 @@ test("empty slots, gestures and PDF round trip", async ({ page }) => {
   await dragTo(page, slot(page, 1).locator(".card"), page.locator(".drop-zone.to-tray"));
   await expect(trayItems(page)).toHaveCount(1);
   await expect(page.locator("#tray-badge")).toHaveText("1");
-  await page.locator("#tray-toggle").click();
   await expect(page.locator("#tray-list")).toBeHidden();
   await page.locator("#tray-toggle").click();
+  await expect(page.locator("#tray-list")).toBeVisible();
   await slot(page, 5).click();
   await page.locator("#slot-menu .slot-tray-card").click();
   await expect(slot(page, 5).locator(".card")).toHaveCount(1);
