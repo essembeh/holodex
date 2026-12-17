@@ -365,15 +365,15 @@ dialog.goto {
   align-items: center;
   gap: 12px;
   /* The same room above and below the buttons, the home indicator's inset shared out: centred on an iPhone */
-  --bar-pad: max(10px, calc(env(safe-area-inset-bottom) * 0.6));
+  --bar-pad: max(16px, calc(env(safe-area-inset-bottom) * 0.6));
   padding: var(--bar-pad) 16px;
   background: var(--surface);
   box-shadow: 0 -1px 0 var(--surface-2);
 }
 .shutter {
   grid-column: 2;
-  width: 70px;
-  height: 70px;
+  width: 60px;
+  height: 60px;
   padding: 0;
   display: grid;
   place-items: center;
@@ -385,8 +385,8 @@ dialog.goto {
     0 0 0 7px var(--accent);
 }
 .shutter svg {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
 }
 .import {
   grid-column: 3;
